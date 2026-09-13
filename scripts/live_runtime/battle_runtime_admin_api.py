@@ -30,6 +30,9 @@ except ImportError:
         resolve_normal_conversation_text,
         resolve_zoom_leadership_control_text,
     )
+from scripts.live_runtime.battle_wall_clock import (
+    write_battle_wall_clock_file,
+)
 from scripts.live_runtime.obs_runtime_control import (
     DEFAULT_ATEFURI_LIVE_FILE,
     DEFAULT_CONFIG_FILE as DEFAULT_OBS_CONFIG_FILE,
@@ -53,6 +56,7 @@ DEFAULT_INTERRUPT_FILE = DEFAULT_ROOT / "in" / "battle_interrupt_live.txt"
 DEFAULT_EVENT_FILE = DEFAULT_ROOT / "in" / "event_runtime_live.txt"
 DEFAULT_EVENT_CATALOG_FILE = DEFAULT_ROOT / "in" / "event_catalog.json"
 DEFAULT_VAD_PROFILE_FILE = DEFAULT_ROOT / "in" / "vad_profile_live.txt"
+DEFAULT_WALL_CLOCK_FILE = DEFAULT_ROOT / "in" / "battle_wall_clock_live.txt"
 DEFAULT_PLAYBACK_STATE_SESSIONS_ROOT = (
     DEFAULT_ROOT / "out" / "obs_realtime_session_loop"
 )
@@ -304,6 +308,15 @@ def write_vad_profile(
         "mic_vad_silence_ms": value,
         "path": str(path),
     }
+
+
+def write_battle_wall_clock(
+    *,
+    wall_clock_file: Path | str = DEFAULT_WALL_CLOCK_FILE,
+    minutes: int,
+) -> dict[str, Any]:
+    """Third-party 5/10 only. No 3-minute or custom length."""
+    return write_battle_wall_clock_file(path=wall_clock_file, minutes=minutes)
 
 
 def write_control(

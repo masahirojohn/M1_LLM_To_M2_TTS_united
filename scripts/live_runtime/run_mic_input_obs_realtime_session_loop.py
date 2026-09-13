@@ -69,6 +69,13 @@ from prompt_dir_runtime_texts import (
     format_battle_interrupt_reserve_prompt,
 )
 from audio_device_name_query import bind_audio_route_or_refuse
+from battle_wall_clock import (
+    battle_wall_clock_flag_task,
+    new_wall_clock_expired_flag,
+    parse_battle_wall_clock_file,
+    resolve_battle_wall_clock_s,
+    should_stop_new_turn,
+)
 
 
 ALLOWED_EMO_IDS = {
@@ -1132,6 +1139,7 @@ async def _send_mic_once(
     audio_player_proc: subprocess.Popen | None = None,
     turn_state: dict[str, Any] | None = None,
     cut_in_on_user_voice: bool = False,
+    wall_clock_abort_event: Any | None = None,
 ) -> int:
     """
     Mic PCM を Live API へ送信する。
@@ -1293,6 +1301,17 @@ async def _send_mic_once(
                         flush=True,
                     )
                     break
+                if (
+                    wall_clock_abort_event is not None
+                    and wall_clock_abort_event.is_set()
+                ):
+                    print(
+                        "[mic_send][WALL_CLOCK_STOP]",
+                        f"i={i}",
+                        f"elapsed_s={time.perf_counter() - t0:.3f}",
+                        flush=True,
+                    )
+                    break
 
                 try:
                     chunk = await asyncio.wait_for(q.get(), timeout=1.0)
@@ -1307,6 +1326,17 @@ async def _send_mic_once(
                 if stop_event is not None and stop_event.is_set():
                     print(
                         "[mic_send][CUT_IN_STOP_BEFORE_SEND]",
+                        f"i={i}",
+                        f"elapsed_s={time.perf_counter() - t0:.3f}",
+                        flush=True,
+                    )
+                    break
+                if (
+                    wall_clock_abort_event is not None
+                    and wall_clock_abort_event.is_set()
+                ):
+                    print(
+                        "[mic_send][WALL_CLOCK_STOP_BEFORE_SEND]",
                         f"i={i}",
                         f"elapsed_s={time.perf_counter() - t0:.3f}",
                         flush=True,
@@ -1363,6 +1393,11 @@ async def _send_mic_once(
                             # turn>=2: text only. turn1: silent-PCM prime then text.
                             # Do not treat Phase12 idle_silent PLAYING as "AI speaking".
                             if idle_s > 0.0 and not idle_fired:
+                                if (
+                                    wall_clock_abort_event is not None
+                                    and wall_clock_abort_event.is_set()
+                                ):
+                                    break
                                 mic_gate_state_idle = (
                                     str(mic_gate_ref.get("value", "open")).strip().lower()
                                     if mic_gate_ref is not None
@@ -1546,6 +1581,11 @@ async def _send_mic_once(
     finally:
         if stop_event is not None and stop_event.is_set():
             end_reason = "cut_in"
+        elif (
+            wall_clock_abort_event is not None
+            and wall_clock_abort_event.is_set()
+        ):
+            end_reason = "wall_clock"
         elif idle_fired:
             end_reason = "idle_utterance"
         elif vad_ended:
@@ -6172,6 +6212,23 @@ async def _run(args: argparse.Namespace) -> int:
         f"allowed={sorted(_VAD_PROFILE_ALLOWED_SILENCE_MS)}",
         flush=True,
     )
+
+    if getattr(args, "battle_wall_clock_file", None):
+        wall_clock_path = Path(args.battle_wall_clock_file).resolve()
+    else:
+        wall_clock_path = m1_repo / "in" / "battle_wall_clock_live.txt"
+    wall_clock_s, wall_clock_source = resolve_battle_wall_clock_s(
+        cli_minutes=getattr(args, "battle_wall_clock_min", None),
+        file_minutes=parse_battle_wall_clock_file(wall_clock_path),
+        override_s=getattr(args, "battle_wall_clock_override_s", None),
+    )
+    print(
+        "[battle_wall_clock][resolve]",
+        f"duration_s={wall_clock_s if wall_clock_s is not None else 'off'}",
+        f"source={wall_clock_source}",
+        f"path={wall_clock_path}",
+        flush=True,
+    )
     if vad_profile_path is not None:
         vad_profile_path.parent.mkdir(parents=True, exist_ok=True)
         if int(resolved_silence_ms) in _VAD_PROFILE_ALLOWED_SILENCE_MS:
@@ -6260,6 +6317,25 @@ async def _run(args: argparse.Namespace) -> int:
     producer_done_event: Event | None = None
     mouth_updated_event: Event | None = None
     audio_thread: Thread | None = None
+    wall_clock_expired = new_wall_clock_expired_flag()
+    wall_clock_stop = asyncio.Event()
+    wall_clock_task: asyncio.Task | None = None
+    wall_clock_stop_logged = False
+
+    def _stop_new_turn_after_flag(i: int, *, path: str) -> bool:
+        nonlocal wall_clock_stop_logged
+        if not should_stop_new_turn(wall_clock_expired):
+            return False
+        if not wall_clock_stop_logged:
+            print(
+                "[battle_wall_clock][stop_new_turn]",
+                f"i={i}",
+                f"path={path}",
+                f"source={wall_clock_source}",
+                flush=True,
+            )
+            wall_clock_stop_logged = True
+        return True
 
     try:
         print("[session_loop] start virtualcam", flush=True)
@@ -6865,6 +6941,9 @@ async def _run(args: argparse.Namespace) -> int:
             battle_abort_requested.clear()
             battle_talkover_cut_in_event.clear()
 
+            if _stop_new_turn_after_flag(i, path="turn_begin"):
+                return False
+
             print(f"[session_loop] turn={turn_no}", flush=True)
 
             inline_emo_id_for_turn = str(args.inline_emo_id)
@@ -7249,6 +7328,7 @@ async def _run(args: argparse.Namespace) -> int:
                 audio_player_proc=audio_player_proc,
                 turn_state=turn_state,
                 cut_in_on_user_voice=bool(args.battle_talkover_cut_in_on_interrupt),
+                wall_clock_abort_event=wall_clock_expired,
             )
             idle_utterance_fired = bool(mic_result_ref.get("idle_fired"))
 
@@ -7536,6 +7616,7 @@ async def _run(args: argparse.Namespace) -> int:
                 )
 
             try:
+                wall_clock_tail_logged = False
                 while True:
                     if barge_in_event.is_set():
                         print(
@@ -7579,6 +7660,9 @@ async def _run(args: argparse.Namespace) -> int:
 
                         break
 
+                    if _stop_new_turn_after_flag(i, path="first_audio_wait"):
+                        break
+
                     wait_sec = time.perf_counter() - wait_t0
 
                     if wait_sec >= float(args.turn_first_audio_timeout_s):
@@ -7606,6 +7690,7 @@ async def _run(args: argparse.Namespace) -> int:
                     and bool(args.first_turn_audio_retry)
                     and not bool(args.skip_response_trigger)
                     and response_trigger
+                    and not should_stop_new_turn(wall_clock_expired)
                 ):
                     wait_s = float(args.first_turn_audio_retry_s)
                     if wait_s > 0:
@@ -7642,6 +7727,9 @@ async def _run(args: argparse.Namespace) -> int:
                             )
                             break
 
+                        if _stop_new_turn_after_flag(i, path="first_audio_retry"):
+                            break
+
                         retry_wait_sec = time.perf_counter() - retry_t0
 
                         if retry_wait_sec >= float(args.turn_first_audio_timeout_s):
@@ -7674,6 +7762,20 @@ async def _run(args: argparse.Namespace) -> int:
                         break
 
                     latest_audio_perf = turn_state.get("last_audio_perf")
+
+                    if (
+                        should_stop_new_turn(wall_clock_expired)
+                        and not wall_clock_tail_logged
+                    ):
+                        print(
+                            "[battle_wall_clock][tail_wait]",
+                            f"turn={turn_no}",
+                            "reason=existing_tail_after_flag",
+                            "cut_mid_line=0",
+                            "clear_queue=0",
+                            flush=True,
+                        )
+                        wall_clock_tail_logged = True
 
                     # まだ1回も音声が来ていない場合も、短時間は待つ
                     if latest_audio_perf is None:
@@ -7840,8 +7942,35 @@ async def _run(args: argparse.Namespace) -> int:
                 poll_s=float(args.vad_profile_file_poll_s),
             )
 
+        def _arm_wall_clock_if_needed() -> None:
+            nonlocal wall_clock_task
+            if wall_clock_s is None or wall_clock_task is not None:
+                return
+            wall_clock_task = asyncio.create_task(
+                battle_wall_clock_flag_task(
+                    duration_s=float(wall_clock_s),
+                    expired_event=wall_clock_expired,
+                    stop_event=wall_clock_stop,
+                ),
+                name="battle_wall_clock",
+            )
+            print(
+                "[battle_wall_clock][task]",
+                f"source={wall_clock_source}",
+                f"duration_s={float(wall_clock_s):.3f}",
+                flush=True,
+            )
+
+        def _production_turn_limit() -> int:
+            if wall_clock_s is not None:
+                return 10000
+            return int(args.turns)
+
         if bool(args.reconnect_per_turn):
-            for i in range(int(args.turns)):
+            _arm_wall_clock_if_needed()
+            for i in range(_production_turn_limit()):
+                if _stop_new_turn_after_flag(i, path="reconnect"):
+                    break
                 max_attempts = (
                     max(1, int(args.bootstrap_retry_n))
                     if bool(args.bootstrap_audio_required)
@@ -8060,7 +8189,10 @@ async def _run(args: argparse.Namespace) -> int:
                                     battle_file_pending_lines=battle_file_pending_lines,
                                 )
                             else:
-                                for i in range(int(args.turns)):
+                                _arm_wall_clock_if_needed()
+                                for i in range(_production_turn_limit()):
+                                    if _stop_new_turn_after_flag(i, path="session"):
+                                        break
                                     await _run_one_turn(
                                         session=session,
                                         i=i,
@@ -8130,6 +8262,9 @@ async def _run(args: argparse.Namespace) -> int:
         return 0
 
     finally:
+        wall_clock_stop.set()
+        if wall_clock_task is not None:
+            wall_clock_task.cancel()
         if audio_stop_event is not None:
             audio_stop_event.set()
         if audio_player_proc is not None:
@@ -8514,6 +8649,30 @@ def main() -> int:
         type=float,
         default=0.05,
         help="Polling interval for --battle_control_file.",
+    )
+    ap.add_argument(
+        "--battle_wall_clock_min",
+        type=int,
+        choices=(5, 10),
+        default=None,
+        help="Third-party wall-clock battle length in minutes (5 or 10).",
+    )
+    ap.add_argument(
+        "--battle_wall_clock_override_s",
+        type=float,
+        default=None,
+        help=(
+            "Developer-only short wall-clock override in seconds. "
+            "Hidden from third-party UI."
+        ),
+    )
+    ap.add_argument(
+        "--battle_wall_clock_file",
+        default=None,
+        help=(
+            "Path to battle_wall_clock_live.txt (minutes 5|10). "
+            "Default: <m1>/in/battle_wall_clock_live.txt."
+        ),
     )
     ap.add_argument(
         "--event_runtime_file",

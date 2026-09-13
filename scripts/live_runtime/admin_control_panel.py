@@ -12,6 +12,7 @@ from scripts.live_runtime.battle_runtime_admin_api import (
     DEFAULT_EVENT_CATALOG_FILE,
     DEFAULT_ROOT,
     DEFAULT_VAD_PROFILE_FILE,
+    DEFAULT_WALL_CLOCK_FILE,
     DEFAULT_OBS_CONFIG_FILE,
     DEFAULT_OBS_LOCAL_CONFIG_FILE,
     EVENT_CATALOG_MAX,
@@ -33,6 +34,7 @@ from scripts.live_runtime.battle_runtime_admin_api import (
     write_atefuri_zoom,
     write_smith_effect,
     write_vad_profile,
+    write_battle_wall_clock,
 )
 from scripts.live_runtime.audio_device_name_query import (
     PROFILE_LABELS,
@@ -108,6 +110,11 @@ def main() -> None:
             value=str(DEFAULT_VAD_PROFILE_FILE),
         )
 
+        wall_clock_file_str = st.text_input(
+            "battle_wall_clock_live.txt",
+            value=str(DEFAULT_WALL_CLOCK_FILE),
+        )
+
         obs_config_file_str = st.text_input(
             "obs_control_config.json",
             value=str(DEFAULT_OBS_CONFIG_FILE),
@@ -128,6 +135,7 @@ def main() -> None:
         event_file = Path(event_file_str)
         event_catalog_file = Path(event_catalog_file_str)
         vad_profile_file = Path(vad_profile_file_str)
+        wall_clock_file = Path(wall_clock_file_str)
         obs_config_file = Path(obs_config_file_str)
         obs_local_config_file = DEFAULT_OBS_LOCAL_CONFIG_FILE
         prompt_dir = Path(prompt_dir_str)
@@ -141,6 +149,7 @@ def main() -> None:
             st.code(f"event:       {event_file}")
             st.code(f"catalog:     {event_catalog_file}")
             st.code(f"vad_profile: {vad_profile_file}")
+            st.code(f"wall_clock:  {wall_clock_file}")
             st.code(f"obs_config:  {obs_config_file}")
             st.code(f"obs_local:   {obs_local_config_file}")
             st.code(f"prompt_dir:  {prompt_dir}")
@@ -181,6 +190,29 @@ def main() -> None:
     except AudioRouteResolveError as exc:
         st.error(exc.reason)
         st.code(exc.format_refuse())
+
+    st.divider()
+
+    st.header("バトル尺")
+    st.caption(
+        "第三者は 5分 / 10分だけ。今のセリフは鳴り切ってから終わる。"
+        "3分／カスタムは出さない。開発者の秒上書きはこの画面に出さない。"
+        "Live は埋め込まない。開始ボタンは出さない。"
+    )
+    clock_label = st.radio(
+        "壁時計",
+        options=["5分", "10分"],
+        horizontal=True,
+        key="battle_wall_clock_label",
+    )
+    clock_minutes = 5 if clock_label == "5分" else 10
+    if st.button("バトル尺を反映", use_container_width=False):
+        write_battle_wall_clock(
+            wall_clock_file=wall_clock_file,
+            minutes=clock_minutes,
+        )
+        _append_ui_log(f"wall_clock minutes={clock_minutes}")
+        st.success(f"バトル尺 {clock_minutes}分 を反映しました。")
 
     st.divider()
 

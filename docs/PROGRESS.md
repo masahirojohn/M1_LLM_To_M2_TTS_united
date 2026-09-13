@@ -1427,11 +1427,15 @@
 | E1b | イベント完了まで Live PCM drop ゲート | `pass` | 2026-08-28（Pass-with-note。override 壁時計1枚/スロット） |
 | Q1 | 起動時デバイス名前再クエリ | `pass` | 2026-09-12（Pass-with-note。名前解決＋起動前 bind。Live 主観は Gate にしない） |
 | G1 | 管理画面「今すぐ割り込め」PLAYING ゲート | `pass` | 2026-09-12（Pass-with-note。PLAYING 破棄。2回目未達は閉鎖。`main` FF 済） |
+| W1 | 壁時計バトル尺（5/10分） | `fail` | 2026-09-13（主観 Fail。武装のみ。[flag] なし。W1hfへ） |
+| W1hf | 壁時計フラグ発火／ターン途中消費 | `pass` | 2026-09-13（Pass-with-note。スレッド期限＋途中消費。5分 Live は Gate 外） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** G1 Pass-with-note。`main` FF 済（`03915ea`→`1dd3c3e` / `phase-g1-pass`）。D1 は main に載せない。
+- **今の本線 = なし。** W1hf Pass-with-note。次指名待ち（子は出さない）。D1 は main に載せない。
+- W1hf Keep: 期限はスレッド。`[flag]` は同一ループ `wait_for` に依存しない。途中消費は `turn_begin` / `first_audio_wait` / mic abort。drain は既存 tail 待ちのみ。鳴っている途中切り禁止。同期ハング中の抜けはループ復帰後（L1 は対象外）
+- W1 Keep: 第三者 UI は 5/10 分だけ。短尺 `--battle_wall_clock_override_s` は開発者のみ。`in/battle_wall_clock_live.txt` は運用ファイル（git に入れるな）
 - G1 Keep: 「今すぐ割り込め」だけ。`playback_state` が PLAYING 確定なら `write_interrupt` しない（ファイル未更新＋破棄表示）。IDLE / BUFFERING / REBUFFERING / UNKNOWN / 無し・読めないは投入。主導権／Zoom主導権／talkover 非対象。`write_interrupt` 本体未改変。`main` FF 済（`1dd3c3e` / `phase-g1-pass`）
 - G1 持ち越し「2回目クリック未達」は **閉鎖**（2026-09-13）。自己対戦3本で UI Operation Log が 2/2/3 行（破棄＋投入）。G1hf は出さない。割り込み時の音つぶれ・同じセリフは観察のみ（W1 に入れるな。虐殺短文化するな）
 - Q1 Keep: 第三者経路は `--audio_route_profile`（`zoom` / `local_usb`）のみ。起動のたびに MME 名前解決。番号はメモリのみ。0件/曖昧/B1無しは起動拒否。CLI `--audio_device` / `--mic_input_device` は開発者上書き。admin は読み取り専用。ops_zoom の番号スナップショットは再発行しない。`main` FF 済（`99b4011` / `phase-q1-pass`）
@@ -1464,8 +1468,10 @@
 | L2 | 長話口閉じの表示 clock 最小修正 | **Pass-with-note**（2026-09-11）。`main` FF 済（`523f7f6` / `phase-l2-pass`） |
 | Q1 | 起動時デバイス名前再クエリ（番号をファイルに焼かない） | **Pass-with-note**（2026-09-12）。`main` FF 済（`f8b76a1`→`99b4011` / `phase-q1-pass`）。D1 は入れていない |
 | G1 | 管理画面「今すぐ割り込め」PLAYING ゲート（口 talkover は触らない） | **Pass-with-note**（2026-09-12）。`main` FF 済（`03915ea`→`1dd3c3e` / `phase-g1-pass`）。2回目未達は閉鎖。D1 は入れていない |
+| W1 | 壁時計バトル尺（第三者は 5/10分だけ） | **Fail**（2026-09-13）。`sess_en_live1_subj_20260913_204044`。武装のみ。[flag] なし。Keep All しない |
+| W1hf | 壁時計フラグ発火／ターン途中消費 | **Pass-with-note**（2026-09-13）。同一ブランチ `feature/battle-wall-clock`。Keep All は親。main 未マージ |
 
-出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。②壁時計／③連続／④定型追記。
+出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続／④定型追記。G1hf。虐殺短文化。
 
 ### OBS 音声ルーティング（親定義・子へ固定）
 
@@ -2512,6 +2518,104 @@
 - 出さない: talkover ゲート、主導権改変、G1hf、虐殺短文化
 - Keep All（commit / tag `phase-g1-pass`）は **親が実施**。子はしない。`in/*.txt`・logs は入れない。`main` FF 済（2026-09-13。`03915ea`→`1dd3c3e`。D1 は入れていない）
 - 次本線=**W1**（2026-09-13 着手。壁時計バトル尺）
+
+---
+
+## Phase W1: 壁時計バトル尺（5/10分）
+
+**目的:** 5/10分の壁時計でバトルを終わりにする。今のセリフは鳴り切る。実尺＝指定＋今のセリフ残りでよい。発話の途中で切るな。
+
+**作業ブランチ:** `feature/battle-wall-clock`（from `main` `9453df2`＝G1 FF記録＋`1dd3c3e`）。D1（`feature/ops-third-party`）は載せるな。
+
+**確定事実（覆すな）:**
+- 第三者 UI は **5分 / 10分だけ**。メモの 3分／カスタムは採用するな
+- タイマは session_loop とは **別タスク**。`time.monotonic` でフラグだけ立てる
+- session_loop に sleep / ポーリング待ちを入れるな。図A・M0 供給を止めるな
+- 切るときは既存 tail 待ち。`generation_complete` で `clear_queue` するな。割り込み以外の clear 禁止
+- 開発者だけ短尺上書き可（テスト用秒）。第三者画面に出すな
+- 管理画面に Live を埋め込むな。バトル開始ボタン・連続バトル・④定型追記は出さない
+- G1 / Q1 Keep。番号をファイルに焼くな。ops_zoom 再発行しない。D1 を main に載せない
+- 割り込み時の音つぶれ・同じセリフは観察のみ。W1 に入れるな。虐殺短文化するな
+
+**スコープ（子）:**
+1. admin の 5/10 選択（第三者 UI）
+2. 別タスクの monotonic → フラグ
+3. フラグ後は既存 tail 待ちで新規ターンを止める
+4. 短尺上書きは開発者のみ（ログ確認用。5分 Live 主観は Gate にしない）
+
+**スコープ外（W1 禁止）:**
+- session_loop sleep、`clear_queue`（割り込み以外）、talkover 改変、G1 改変
+- ④定型追記、③連続、自己対戦改善、text trigger 復活
+- N↑、ジッタ延長、Streamlit `asyncio.run` で Live、二重 Live
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
+
+**Pass 基準:**
+- [x] 5/10 が選べる（武装は成立）
+- [ ] フラグ後に tail 待ちで終わる（短尺上書きのログで可）→ **実機 5分で [flag] なし。Fail**
+- [x] session_loop に sleep 追加なし（既存 22 のまま）
+- [x] 図A / 方式2 / G1 / Q1 / L2 / P1b / E1b 非破壊
+- [x] 親向けサマリーのみ。5分 Live 主観は Gate にしない（実施したが Fail）
+
+**子報告要約（2026-09-13）:**
+- 5/10 ラジオ＋`in/battle_wall_clock_live.txt`。CLI `--battle_wall_clock_min`。短尺 `--battle_wall_clock_override_s`
+- 別タスク `battle_wall_clock_flag_task`。selfcheck 短尺 0.20s は `[flag]`→tail→`stop_new_turn`
+- 実機 `204044`: `duration_s=300 source=cli_min` / `[armed]` あり。`[flag]` / `[stop_new_turn]` なし。5分後も生存。Ctrl+C
+
+**親判定（2026-09-13）:**
+- **Fail。** Pass にしない。Keep All / tag / main FF しない
+- W1 未達: フラグをターン境界でしか見ない。turn 途中フリーズだと終わらない。今回は `[flag]` 自体も無い（同一ループの `wait_for`）
+- 口・音停止は W1 切れではない。turn=29 talkover clear のあと turn=30 で PLAYING + `audio_ms=0` + `shown_fg=frame_offset=3318`（L1 seam）。W1hf に入れるな
+- 割り込み無反応は G1（PLAYING 確定なら write しない）。interrupt send 0件。G1hf にするな
+- 通常 clear / `generation_complete` clear は無し。talkover clear のみ
+- 出さない: 口分析、G1hf、④③、N↑、ジッタ延長、main FF
+- 次=**W1hf**（同一ブランチ。flag 発火＋ターン途中消費のみ）
+
+---
+
+## Phase W1hf: 壁時計フラグ発火／ターン途中消費
+
+**目的:** 期限で `[flag]` が必ず立つ。ターン途中で止まっていても期限後に新規ターンを止め、既存 tail で終わる。
+
+**作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチを切るな。W1 をやり直すな。口の分析は W1hf のあと。
+
+**確定事実（覆すな）:**
+- Before: `logs/sess_en_live1_subj_20260913_204044.log`。武装は成立。`[flag]` / `[stop_new_turn]` なし
+- 消費がターン境界だけだと、途中フリーズで終わらない。今回は `[flag]` 自体も無い
+- 口停止（L1 seam）と G1 の PLAYING 破棄は **別件**。W1hf に入れるな。G1hf にするな
+- 発話が実際に鳴っている途中では切るな。`clear_queue` は割り込み以外禁止。`generation_complete` で clear するな
+- session_loop に sleep / ポーリング待ちを足すな。図A・M0 供給を止めるな
+- 5/10 UI・短尺上書き・G1 / Q1 Keep を壊すな
+
+**スコープ（子）:**
+1. 期限で `[battle_wall_clock][flag] expired=1` が、ターン途中ブロック中でも出る
+2. フラグ後はターン途中でも新規ターンを止め、既存 tail 待ちで終わる（短尺＋ブロック用フィクスチャ可）
+3. W1 の 5/10 選択と武装は残す
+
+**スコープ外（W1hf 禁止）:**
+- 口・L1 seam の分析／修正、G1 改変、talkover 改変
+- ④定型追記、③連続、自己対戦改善、text trigger 復活
+- N↑、ジッタ延長、session_loop sleep、通常 clear、Streamlit `asyncio.run` で Live
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
+
+**Pass 基準:**
+- [x] ブロック中でも `[flag]` が期限に出る（フィクスチャ可）
+- [x] フラグ後に `stop_new_turn` または同等で終わり、プロセスが残らない（短尺ログ可）
+- [x] session_loop に sleep 追加なし。通常 clear 0。途中切りなし
+- [x] 図A / 方式2 / G1 / Q1 / L2 / P1b / E1b 非破壊
+- [x] 親向けサマリーのみ。5分 Live 主観は Gate にしない。口分析を出すな
+
+**子報告要約（2026-09-13）:**
+- 期限をスレッド化。同一ループ `wait_for` 廃止
+- 途中消費: `turn_begin` / `first_audio_wait` / mic abort。drain は既存 tail 待ち
+- selfcheck: `blocked=1` → `[flag]` → tail → `stop_new_turn path=blocked_mid_turn`。`asyncio.sleep` は 22 のまま
+- 残件: 同期ハング中は `[flag]` は出るが抜けはループ復帰後（L1 対象外）
+
+**親判定（2026-09-13）:**
+- **Pass-with-note。** W1 の「[flag] 無し／ターン境界のみ」は閉鎖。5分 Live は Gate にしない
+- Fail にしない: 同期ハング中の抜けがループ復帰後（L1 seam は対象外。今は口分析を出さない）
+- 出さない: 口分析、G1hf、④③、N↑、ジッタ延長、次本線
+- Keep All（commit / tag `phase-w1hf-pass`）は **親が実施**。子はしない。`in/*.txt`・logs は入れない。main マージは別依頼
+- 次本線=なし（指名待ち）
 
 ---
 
@@ -3751,3 +3855,7 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-12 | 本線=G1 「今すぐ割り込め」PLAYING ゲート。ブランチ `feature/admin-interrupt-gate`（from `main` `03915ea`＝含む `99b4011`）。口 talkover 非対象。子プロンプト発行 |
 | 2026-09-12 | Phase G1 Pass-with-note。PLAYING 破棄成立。2回目クリック未達は持ち越し（次主観で切り分け。今は実装子なし）。Keep All は親。次本線なし |
 | 2026-09-13 | G1 持ち越し「2回目クリック未達」閉鎖。自己対戦3本 UI Log 2/2/3。G1hf 出さない。`main` へ `feature/admin-interrupt-gate` を FF-only（`03915ea`→`1dd3c3e` / `phase-g1-pass`）。D1 は入れない |
+| 2026-09-13 | 本線=W1 壁時計バトル尺（5/10分）。ブランチ `feature/battle-wall-clock`（from `main` `9453df2`）。session_loop sleep 禁止。③④は出さない。子プロンプト発行 |
+| 2026-09-13 | Phase W1 主観 Fail（`204044`）。武装のみ。[flag] なし。口停止は L1 seam（観察）。G1hf 出さない。Keep All せず W1hf へ |
+| 2026-09-13 | 本線=W1hf フラグ発火／ターン途中消費。同一ブランチ。口分析はあと。子プロンプト発行 |
+| 2026-09-13 | Phase W1hf Pass-with-note。スレッド期限＋途中消費。口分析は出さない。Keep All は親。次本線なし |
