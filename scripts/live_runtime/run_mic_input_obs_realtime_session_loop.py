@@ -4454,7 +4454,16 @@ async def _pipeline_enqueue_dispatcher_loop(
                 # enqueue_blocked after a stalled claim/watermark.
                 m0_ref = turn_state.get("m0_pipeline_ref")
                 playback_ref = turn_state.get("audio_playback_state_ref")
-                if m0_ref is not None and int(item.enqueue_timeline_end_ms) > 0:
+                # 図A: chunk task already logged m0_done + png. Do not re-enter
+                # M0 cond.wait in the arrival-order dispatcher (B: t30 chunk12+).
+                already_m0_done = (not bool(item.enqueue_blocked)) and bool(
+                    item.png_verified
+                )
+                if (
+                    m0_ref is not None
+                    and int(item.enqueue_timeline_end_ms) > 0
+                    and not already_m0_done
+                ):
                     rendered_end = _m0_pipeline_rendered_end_ms(m0_ref, playback_ref)
                     catch_rounds = 0
                     tail_hold_tried = False

@@ -83,6 +83,8 @@ class PersistentPcmPlayer:
 
         self.q: queue.Queue[np.ndarray] = queue.Queue()
         self.lock = threading.Lock()
+        # PortAudio callback must not print (stdout PIPE full → play/state freeze).
+        self._cb_logs: queue.SimpleQueue[str] = queue.SimpleQueue()
 
         self.current: np.ndarray | None = None
         self.current_pos = 0
@@ -147,6 +149,20 @@ class PersistentPcmPlayer:
     def _samples_to_ms(self, samples: int) -> float:
         return float(samples) * 1000.0 / float(self.sr)
 
+    def _emit_cb_log(self, line: str) -> None:
+        try:
+            self._cb_logs.put_nowait(line)
+        except Exception:
+            pass
+
+    def _flush_cb_logs(self) -> None:
+        while True:
+            try:
+                line = self._cb_logs.get_nowait()
+            except queue.Empty:
+                break
+            print(line, flush=True)
+
     def _stats_locked(self) -> dict:
         pending_samples = max(0, int(self.pending_samples))
         played_samples = int(self.played_samples)
@@ -188,6 +204,7 @@ class PersistentPcmPlayer:
         # Publish outside the audio callback to avoid callback I/O glitches.
         while not self._state_stop.wait(0.02):
             try:
+                self._flush_cb_logs()
                 self._write_playback_state_file()
             except Exception:
                 pass
@@ -365,6 +382,7 @@ class PersistentPcmPlayer:
 
         if transition is not None:
             self._emit_playout_transition(transition, stats)
+        self._flush_cb_logs()
 
         return {
             "queued_samples": int(added_samples),
@@ -417,6 +435,7 @@ class PersistentPcmPlayer:
             flush=True,
         )
 
+        self._flush_cb_logs()
         return {
             "ok": True,
             "cmd": "clear_queue",
@@ -438,6 +457,7 @@ class PersistentPcmPlayer:
                 )
             stats = self._stats_locked()
 
+        self._flush_cb_logs()
         return {
             "ok": True,
             "cmd": "get_status",
@@ -459,10 +479,8 @@ class PersistentPcmPlayer:
 
     def _callback(self, outdata, frames: int, time_info, status) -> None:
         if status:
-            print(
-                "[audio_chunk_player_persistent][STATUS]",
-                str(status),
-                flush=True,
+            self._emit_cb_log(
+                "[audio_chunk_player_persistent][STATUS] " + str(status)
             )
 
         frame_count = int(frames)
@@ -527,31 +545,37 @@ class PersistentPcmPlayer:
         outdata[:, 0] = out
 
         if fallback_transition is not None and fallback_stats is not None:
-            self._emit_playout_transition(fallback_transition, fallback_stats)
+            self._emit_cb_log(
+                f"[audio_chunk_player_persistent][{fallback_transition['log']}] "
+                f"reason={fallback_transition['reason']} "
+                f"pending_samples={fallback_stats['pending_samples']} "
+                f"pending_ms={fallback_stats['pending_ms']:.3f} "
+                f"target_ms={fallback_transition['target_ms']} "
+                f"start_fallback_ms={self.start_fallback_ms} "
+                f"rebuffer_count={fallback_stats['rebuffer_count']}"
+            )
 
         if rebuffer_log is not None:
             pending_ms = self._samples_to_ms(rebuffer_log["pending_samples"])
-            print(
-                "[audio_chunk_player_persistent][REBUFFERING]",
-                "reason=active_playback_depleted",
-                f"pending_samples={rebuffer_log['pending_samples']}",
-                f"pending_ms={pending_ms:.3f}",
-                f"filled={rebuffer_log['filled']}",
-                f"frames={rebuffer_log['frames']}",
-                f"target_ms={self.rebuffer_target_ms}",
+            self._emit_cb_log(
+                "[audio_chunk_player_persistent][REBUFFERING] "
+                "reason=active_playback_depleted "
+                f"pending_samples={rebuffer_log['pending_samples']} "
+                f"pending_ms={pending_ms:.3f} "
+                f"filled={rebuffer_log['filled']} "
+                f"frames={rebuffer_log['frames']} "
+                f"target_ms={self.rebuffer_target_ms} "
                 f"active_playback_underrun_count="
-                f"{rebuffer_log['active_playback_underrun_count']}",
-                f"rebuffer_count={rebuffer_log['rebuffer_count']}",
-                flush=True,
+                f"{rebuffer_log['active_playback_underrun_count']} "
+                f"rebuffer_count={rebuffer_log['rebuffer_count']}"
             )
             # Keep grep-compatible underrun signal for continuous-play checks.
-            print(
-                "[audio_chunk_player_persistent][UNDERRUN]",
-                f"count={rebuffer_log['active_playback_underrun_count']}",
-                f"filled={rebuffer_log['filled']}",
-                f"frames={rebuffer_log['frames']}",
-                "phase=active_playback",
-                flush=True,
+            self._emit_cb_log(
+                "[audio_chunk_player_persistent][UNDERRUN] "
+                f"count={rebuffer_log['active_playback_underrun_count']} "
+                f"filled={rebuffer_log['filled']} "
+                f"frames={rebuffer_log['frames']} "
+                "phase=active_playback"
             )
 
 
