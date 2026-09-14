@@ -400,6 +400,39 @@ def _run_m0_one_chunk(
 
 AUDIO_RESPONSE_PREFIX = "__AUDIO_PLAYER_RESPONSE__ "
 
+# 221248 B: dedicated enqueue executor HOL'd on stdout.readline ACK wait so
+# m0_done successors never enqueue. Pump is the sole stdout reader; send writes.
+_AUDIO_PLAYER_IO: dict[str, Any] = {"playback_ref": None}
+
+
+def _bind_audio_player_playback_ref(
+    audio_playback_state_ref: dict[str, Any] | None,
+) -> None:
+    _AUDIO_PLAYER_IO["playback_ref"] = audio_playback_state_ref
+
+
+def _audio_player_stdout_pump(proc: subprocess.Popen) -> None:
+    stdout = proc.stdout
+    if stdout is None:
+        return
+    while True:
+        try:
+            line = stdout.readline()
+        except Exception:
+            break
+        if not line:
+            break
+        line = line.rstrip("\n").rstrip("\r")
+        print(line, flush=True)
+        if not line.startswith(AUDIO_RESPONSE_PREFIX):
+            continue
+        try:
+            res = json.loads(line[len(AUDIO_RESPONSE_PREFIX) :])
+        except Exception:
+            continue
+        if isinstance(res, dict) and res.get("ok"):
+            _update_audio_playback_state_ref(_AUDIO_PLAYER_IO.get("playback_ref"), res)
+
 
 def _start_audio_player(
     *,
@@ -461,6 +494,14 @@ def _start_audio_player(
         if "[audio_chunk_player_persistent][READY]" in line:
             break
 
+    th = threading.Thread(
+        target=_audio_player_stdout_pump,
+        args=(proc,),
+        name="audio_player_stdout_pump",
+        daemon=True,
+    )
+    th.start()
+    setattr(proc, "_stdout_pump_thread", th)
     return proc
 
 
@@ -515,28 +556,13 @@ def _send_audio_chunk(
     }
 
 
+    if audio_playback_state_ref is not None:
+        _bind_audio_player_playback_ref(audio_playback_state_ref)
+
     audio_player_proc.stdin.write(json.dumps(req, ensure_ascii=False) + "\n")
     audio_player_proc.stdin.flush()
 
     print(f"[realtime_step1] queued audio chunk idx={chunk_id}", flush=True)
-
-    if audio_player_proc.stdout is None:
-        raise RuntimeError("audio player stdout is not available")
-
-    while True:
-        line = audio_player_proc.stdout.readline()
-        if not line:
-            raise RuntimeError("audio player closed stdout")
-
-        line = line.rstrip()
-        print(line, flush=True)
-
-        if line.startswith(AUDIO_RESPONSE_PREFIX):
-            res = json.loads(line[len(AUDIO_RESPONSE_PREFIX):])
-            if not res.get("ok"):
-                raise RuntimeError(res)
-            _update_audio_playback_state_ref(audio_playback_state_ref, res)
-            break
 
 
 def _watch_stream_pcm_chunks(

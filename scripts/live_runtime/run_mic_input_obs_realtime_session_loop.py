@@ -61,6 +61,7 @@ from run_mic_input_obs_realtime_step1 import (
     _start_audio_player,
     _stop_audio_player,
     _send_audio_chunk,
+    _bind_audio_player_playback_ref,
     _watch_stream_pcm_chunks,
     _watch_stream_mouth_and_render_m0,
 )
@@ -3457,6 +3458,8 @@ _PIPELINE_MAX_INFLIGHT = 6
 _AUDIO_PLAYBACK_EPOCH_GAP = -1
 # 211304 B: KNN/M0 use the default to_thread pool (inflight=6 can fill cpu+4).
 # Arrival-order enqueue must not share that pool or m0_done chunks HOL-stop play.
+# 221248 B: this 1 worker must not block on player ACK readline (pump drains
+# stdout). Do not raise max_workers — 1 is enough if send only writes stdin.
 _PIPELINE_ENQUEUE_EXECUTOR = ThreadPoolExecutor(
     max_workers=1,
     thread_name_prefix="pipeline_enq",
@@ -3976,7 +3979,7 @@ def _enqueue_playback_audio_sync(
         single_chunk=True,
         audio_playback_state_ref=playback_ref,
     )
-    # Phase29hf: refresh last-good clock after player ack updates playback_ref.
+    # Player ACK is applied by the stdout pump; state_file is the live clock.
     _refresh_playback_clock_guard(turn_state)
 
     print(
@@ -7045,6 +7048,7 @@ async def _run(args: argparse.Namespace) -> int:
             turn_state["audio_player_proc"] = audio_player_proc
             turn_state["ai_audio_output_device"] = str(args.ai_audio_output_device)
             turn_state["audio_playback_state_ref"] = _make_audio_playback_state_ref()
+            _bind_audio_player_playback_ref(turn_state["audio_playback_state_ref"])
             turn_state["playback_state_file"] = playback_state_file
             turn_state["virtualcam_sync_meta_file"] = virtualcam_sync_meta_file
             turn_state["fast_inmemory"] = bool(getattr(args, "fast_inmemory", False))
