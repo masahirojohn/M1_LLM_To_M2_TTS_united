@@ -14,6 +14,7 @@ import socket
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event, Lock, Thread
@@ -3454,6 +3455,12 @@ def _start_battle_interrupt_queue_file_thread(
 
 _PIPELINE_MAX_INFLIGHT = 6
 _AUDIO_PLAYBACK_EPOCH_GAP = -1
+# 211304 B: KNN/M0 use the default to_thread pool (inflight=6 can fill cpu+4).
+# Arrival-order enqueue must not share that pool or m0_done chunks HOL-stop play.
+_PIPELINE_ENQUEUE_EXECUTOR = ThreadPoolExecutor(
+    max_workers=1,
+    thread_name_prefix="pipeline_enq",
+)
 
 
 @dataclass
@@ -4569,11 +4576,13 @@ async def _pipeline_enqueue_dispatcher_loop(
                         item.png_verified = False
 
                 if not item.enqueue_blocked:
-                    await asyncio.to_thread(
-                        _enqueue_playback_audio_sync,
-                        job=item.job,
-                        turn_state=turn_state,
-                        effective_playback=item.effective_playback,
+                    await asyncio.get_running_loop().run_in_executor(
+                        _PIPELINE_ENQUEUE_EXECUTOR,
+                        lambda: _enqueue_playback_audio_sync(
+                            job=item.job,
+                            turn_state=turn_state,
+                            effective_playback=item.effective_playback,
+                        ),
                     )
                     if bool(getattr(item.job, "is_idle_silent", False)):
                         n = int(turn_state.get("idle_silent_enqueue_n", 0) or 0) + 1

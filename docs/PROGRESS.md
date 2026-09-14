@@ -1432,13 +1432,15 @@
 | L3 | 204044 口・音停止の計測（実装なし） | `pass` | 2026-09-13（Pass-with-note。両方＝t30 onset A → 直後 B） |
 | L4 | 204044 B（enqueue / player 停止） | `pass` | 2026-09-13（Pass-with-note。dispatcher 再入 wait 回避＋callback 非 print。A は残） |
 | L5 | 204044 A（VC player_local_ms 凍結） | `pass` | 2026-09-14（Pass-with-note。COMMIT スナップを時計にしない。B は L4 のまま） |
+| L6 | 211304 B 再発（enqueue / play 停止） | `pass` | 2026-09-14（Pass-with-note。到着順 enqueue を default to_thread から外す。L4 cond.wait 残ではない） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** L5 Keep All 済。次=5分主観（Phase 化しない。子は出さない）。④は主観のあと。main FF しない（W1hf/L3/L4/L5 は載せない）。D1 は main に載せない。
-- L5 Keep: t30 `COMMIT_ON_FIRST_ENQUEUE` adopt 後、VC が last-good／state_file の COMMIT スナップを時計にし、同時刻の play JSON を捨てて `audio_ms=0` / `shown_fg=fo` に張った。修正＝VC は COMMIT スナップ last-good を時計にしない。player は play 時に生きた `player_local_ms` を state_file へ出す（callback 非触）。L2 式維持。B は L4 のまま
-- L4 Keep: t30 B は chunk11 で `enqueue_done`/`play` 切れ、chunk12+ は `m0_done` 済みだが dispatcher が `cond.wait` 再入で enqueue に入らない。修正＝到着順 dispatcher は `m0_done`+png 済み chunk を M0 catchup wait せず enqueue。player callback は stdout 直 print しない。図A（KNN→M0→enqueue）維持。A は **L5 で閉鎖**
+- **今の本線 = なし。** L6 Keep All 済。次=5分主観（Phase 化しない。子は出さない）。④は 5分 green のあと。main FF しない（W1hf/L3/L4/L5/L6 は載せない）。D1 は main に載せない。
+- L6 Keep: t27 は chunk1 で `enqueue_done`/play 切れ。chunk2 は `m0_done`+png 済みで dispatcher は enqueue に入ったが、default `to_thread` が KNN/M0 で埋まって queued/play せず、その後 `m0_done` は chunk_idx=111 まで継続。**L4 `cond.wait` 残ではない**（catchup 0、`already_m0_done` 経路）。修正＝到着順 dispatcher の player enqueue を default `to_thread` 共有から外し、専用 executor 1本。主証拠は 211304 同型 HOL（burst 40 ではない）
+- L5 Keep: t30 `COMMIT_ON_FIRST_ENQUEUE` adopt 後、VC が last-good／state_file の COMMIT スナップを時計にし、同時刻の play JSON を捨てて `audio_ms=0` / `shown_fg=fo` に張った。修正＝VC は COMMIT スナップ last-good を時計にしない。player は play 時に生きた `player_local_ms` を state_file へ出す（callback 非触）。L2 式維持。A の 204044 形は **211304 になし**
+- L4 Keep: t30 B は chunk11 で `enqueue_done`/`play` 切れ、chunk12+ は `m0_done` 済みだが dispatcher が `cond.wait` 再入で enqueue に入らない。修正＝到着順 dispatcher は `m0_done`+png 済み chunk を M0 catchup wait せず enqueue。player callback は stdout 直 print しない。図A（KNN→M0→enqueue）維持。A は **L5 で閉鎖**。211304 の B 再発は **L6**（default `to_thread` HOL。`cond.wait` 残ではない）
 - L3 Keep: 204044 t30 は **両方**。onset は **A**（player JSON は +3s 進むが VC `audio_ms=0` / `shown_fg=fo=3318`。VC `player_local_ms` が COMMIT 99670.5 で凍結。前半に負の `audio_ms` あり＝L2 の 0クランプ再発ではない）。直後 chunk11 以降は **B**（`enqueue_done` と play 応答が止まり、PLAYING のまま +213s）。定番3否定。141259 と別指紋。次に測る1項目（未着手）: t30 chunk12+ の `m0_done` 後に player play／state_file が1回でも更新されたか
 - W1hf Keep: 期限はスレッド。`[flag]` は同一ループ `wait_for` に依存しない。途中消費は `turn_begin` / `first_audio_wait` / mic abort。drain は既存 tail 待ちのみ。鳴っている途中切り禁止。同期ハング中の抜けはループ復帰後（L1 は対象外）
 - W1 Keep: 第三者 UI は 5/10 分だけ。短尺 `--battle_wall_clock_override_s` は開発者のみ。`in/battle_wall_clock_live.txt` は運用ファイル（git に入れるな）
@@ -1478,7 +1480,8 @@
 | W1hf | 壁時計フラグ発火／ターン途中消費 | **Pass-with-note**（2026-09-13）。`feature/battle-wall-clock` `07ed9fd` / `phase-w1hf-pass`。Keep All 済。**main 未マージ** |
 | L3 | 204044 口・音停止の計測（実装なし） | **Pass-with-note**（2026-09-13）。両方＝t30 onset A → 直後 B。コード差分なし。main 未マージ |
 | L4 | 204044 B（enqueue / player 停止） | **Pass-with-note**（2026-09-13）。同一ブランチ。Keep All 済（`88ad91e` / `phase-l4-pass`）。A は L5 で閉鎖。**main 未マージ** |
-| L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`919cfc8` / `phase-l5-pass`）。B は L4 のまま。**main 未マージ**。次=5分主観（Phase 化しない） |
+| L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`919cfc8` / `phase-l5-pass`）。A の 204044 形は 211304 になし。**main 未マージ** |
+| L6 | 211304 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（tag `phase-l6-pass`）。L4 Keep 残。A / L5 / VC 非触。④は 5分 green のあと。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続／④定型追記。G1hf。虐殺短文化。
 
@@ -2766,7 +2769,60 @@
 - Fail にしない: 5分主観未実施（Gate 外）
 - 出さない: L4 やり直し、B 再実装、N↑、ジッタ延長、`audio_ms` オフセット、④③、main FF
 - Keep All（commit / tag `phase-l5-pass`）は **親が実施済**（`919cfc8`）。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
-- 次=5分主観（Phase 化しない。子なし）。④は主観のあと。green なら次指名=④（既存 control/interrupt。1本）。新指紋 or `[flag]` 欠落は④に進まず相談へ
+- 次=5分主観は **211304 で失敗**（B 再発）。④に進まない。次本線=**L6**（2026-09-14 着手。B だけ。A / L5 / VC は触らない）
+
+---
+
+## Phase L6: 211304 B 再発（enqueue / play 停止）
+
+**目的:** `211304` で turn=27 以降 `enqueue_done` / play が止まらないようにする。B だけ。最小。A / L5 / VC 時計は触るな。L4 を全面再オープンするな。
+
+**作業ブランチ:** `feature/battle-wall-clock` のまま（HEAD `f02f102`。L5 Keep `919cfc8` / `phase-l5-pass`）。新ブランチを切るな。
+
+**確定事実（覆すな）:**
+- L5 Keep 済。A の 204044 形（`audio_ms=0` / `shown_fg=fo` / play JSON 先行）は **211304 になし**
+- 5分主観失敗。約3分で口・音停止。前回と同型。Ctrl+C
+- 対象ログ: `logs/sess_en_live1_subj_20260914_211304.log`（消すな。Tee-Object UTF-16）
+- 親分析: B 再発。turn=27 以降 enqueue/play 停止。m0 は継続。非 talkover `clear_queue` なし。`[flag]` は 300s 未達＋Ctrl+C で欠落（W1hf 未判定。**L6 の主因にしない**）
+- 親分析の停止点メモ（子が 211304 で言い切れ）: t27 開始後 `enqueue_done` は chunk0/1 の2本で切れ。最後の play は chunk=37 / `player_local_ms=105756.625`。その後 `m0_done` は chunk_idx=111 まで続く
+- L4 Keep は残す。L4 は 204044 t30 の `cond.wait` 再入を閉じた。今回は 211304 の停止点を1行で言い切り、そこだけ最小修正
+- L4 の Pass 証拠（短尺 burst play=40）では 5分 B は防げなかった。**L6 の主証拠に burst 40 を使うな**
+- 図A（KNN→M0→enqueue）維持。先行 enqueue 禁止。`session_loop` sleep 禁止
+- L5 / `run_virtualcam_persistent.py` / L2 式 / W1hf / G1 / Q1 / talkover を変えるな
+
+**スコープ（子）:**
+1. 211304 で B 停止点を1行（最後の `enqueue_done`/play と、その後 `m0_done` が続いたか。L4 の `cond.wait` 残か別点か）
+2. その1点だけ最小修正。対象は dispatcher / enqueue 側（`session_loop` の到着順経路は可）
+3. 証拠は 211304 同型の再現（到着順 dispatcher が m0 済みでも enqueue できないこと／修正後はできること）
+
+**スコープ外（L6 禁止）:**
+- A / L5 / VC 時計 / L2 式 / `run_virtualcam_persistent.py`
+- player callback / W1hf / G1 / Q1 / talkover
+- L4 全面再オープン、N↑、ジッタ延長、`audio_ms` オフセット、frame drop、先行 enqueue
+- `session_loop` sleep、M0 供給停止、口形捨て
+- ④③、自己対戦改善、虐殺短文化、5分 Live Gate（未 commit で打たせるな）
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
+
+**Pass 基準:**
+- [x] 停止点と修正を親向けサマリーで言い切る
+- [x] 211304 同型の再現証拠（burst 40 だけを Pass にするな）
+- [x] L4 Keep / L5 Keep / 図A / 方式2 / L2 非破壊
+- [x] A / VC を触っていない
+- [x] 5分 Live は Gate にしない（Keep 後に親が依頼）
+
+**子報告要約（2026-09-14）:**
+- 停止点: t27 は chunk1 で `enqueue_done`/play 切れ（最後 play chunk=37 / `player_local_ms=105756.625`）。chunk2 は `m0_done`+png 済みで dispatcher は enqueue に入ったが、default `to_thread` が KNN/M0 で埋まって queued/play せず、その後 `m0_done` は chunk_idx=111 まで継続。**L4 `cond.wait` 残ではない**（catchup 0、`already_m0_done` 経路）
+- 修正: `run_mic_input_obs_realtime_session_loop.py` — 到着順 dispatcher の player enqueue を default `to_thread` 共有から外し、専用 executor 1本
+- 証拠: `scripts/tools/phase_l6_enqueue_pool_hol_selfcheck.py` Before enqueued=0 / After enqueued=3 → PASS。211304 同型
+- L4 Keep（`already_m0_done` 残）/ L5 Keep / 図A / 方式2 / L2 / A・VC 非触
+- 残件: receive_loop の transcription print cp932 は t27 途中で出たが L6 主因ではない
+
+**親判定（2026-09-14）:**
+- **Pass-with-note。** 停止点は言い切れた。L4 の `cond.wait` 残ではない。burst 40 を主証拠にしていない。5分 Live は Gate にしない
+- Fail にしない: transcription print cp932（L6 主因ではない。今は実装子を出さない）
+- 出さない: L4 やり直し、A/L5/VC、N↑、ジッタ延長、④③、main FF、5分 Live（未 Keep）
+- Keep All（commit / tag `phase-l6-pass`）は **親が実施済**。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
+- 次=5分主観（Phase 化しない。子なし）。④は 5分 green のあと。新指紋 or B 再発は④に進まず相談へ。cp932 は観察のまま
 
 ---
 
@@ -4018,3 +4074,6 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-13 | 本線=L5（A だけ。VC `player_local_ms` COMMIT 凍結）。同一ブランチ。B / L4 は触らない。main FF せず。子プロンプト発行 |
 | 2026-09-14 | Phase L5 Pass-with-note。COMMIT スナップを時計にしない。L2 式維持。B は L4 のまま。Keep All は親。次本線なし |
 | 2026-09-14 | L5 Keep All 確認（`919cfc8` / `phase-l5-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は主観のあと。子は出さない |
+| 2026-09-14 | 5分主観 `211304` は B 再発で失敗（t27 以降 enqueue/play 停止。m0 継続。A の 204044 形なし。`[flag]` は 300s 未達）。④に進まない。本線=L6（B だけ。A / L5 / VC は触らない）。同一ブランチ。main FF せず。子プロンプト発行 |
+| 2026-09-14 | Phase L6 Pass-with-note。停止点は default `to_thread` HOL（L4 `cond.wait` 残ではない）。専用 executor 1本。Keep All は親。次本線なし。④は出さない |
+| 2026-09-14 | L6 Keep All（tag `phase-l6-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は 5分 green のあと。子は出さない |
