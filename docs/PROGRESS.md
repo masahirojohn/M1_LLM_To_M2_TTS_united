@@ -1481,7 +1481,7 @@
 | L3 | 204044 口・音停止の計測（実装なし） | **Pass-with-note**（2026-09-13）。両方＝t30 onset A → 直後 B。コード差分なし。main 未マージ |
 | L4 | 204044 B（enqueue / player 停止） | **Pass-with-note**（2026-09-13）。同一ブランチ。Keep All 済（`88ad91e` / `phase-l4-pass`）。A は L5 で閉鎖。**main 未マージ** |
 | L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`919cfc8` / `phase-l5-pass`）。A の 204044 形は 211304 になし。**main 未マージ** |
-| L6 | 211304 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（tag `phase-l6-pass`）。L4 Keep 残。A / L5 / VC 非触。④は 5分 green のあと。**main 未マージ** |
+| L6 | 211304 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`c4fc08f` / `phase-l6-pass`）。L4 Keep 残。A / L5 / VC 非触。④は 5分 green のあと。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続／④定型追記。G1hf。虐殺短文化。
 
@@ -2821,7 +2821,7 @@
 - **Pass-with-note。** 停止点は言い切れた。L4 の `cond.wait` 残ではない。burst 40 を主証拠にしていない。5分 Live は Gate にしない
 - Fail にしない: transcription print cp932（L6 主因ではない。今は実装子を出さない）
 - 出さない: L4 やり直し、A/L5/VC、N↑、ジッタ延長、④③、main FF、5分 Live（未 Keep）
-- Keep All（commit / tag `phase-l6-pass`）は **親が実施済**。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
+- Keep All（commit / tag `phase-l6-pass`）は **親が実施済**（`c4fc08f`）。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
 - 次=5分主観（Phase 化しない。子なし）。④は 5分 green のあと。新指紋 or B 再発は④に進まず相談へ。cp932 は観察のまま
 
 ---
@@ -4076,4 +4076,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-14 | L5 Keep All 確認（`919cfc8` / `phase-l5-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は主観のあと。子は出さない |
 | 2026-09-14 | 5分主観 `211304` は B 再発で失敗（t27 以降 enqueue/play 停止。m0 継続。A の 204044 形なし。`[flag]` は 300s 未達）。④に進まない。本線=L6（B だけ。A / L5 / VC は触らない）。同一ブランチ。main FF せず。子プロンプト発行 |
 | 2026-09-14 | Phase L6 Pass-with-note。停止点は default `to_thread` HOL（L4 `cond.wait` 残ではない）。専用 executor 1本。Keep All は親。次本線なし。④は出さない |
-| 2026-09-14 | L6 Keep All（tag `phase-l6-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は 5分 green のあと。子は出さない |
+| 2026-09-14 | L6 Keep All 確認（`c4fc08f` / `phase-l6-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は 5分 green のあと。子は出さない |
