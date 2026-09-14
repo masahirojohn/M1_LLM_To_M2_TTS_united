@@ -1478,7 +1478,7 @@
 | W1hf | 壁時計フラグ発火／ターン途中消費 | **Pass-with-note**（2026-09-13）。`feature/battle-wall-clock` `07ed9fd` / `phase-w1hf-pass`。Keep All 済。**main 未マージ** |
 | L3 | 204044 口・音停止の計測（実装なし） | **Pass-with-note**（2026-09-13）。両方＝t30 onset A → 直後 B。コード差分なし。main 未マージ |
 | L4 | 204044 B（enqueue / player 停止） | **Pass-with-note**（2026-09-13）。同一ブランチ。Keep All 済（`88ad91e` / `phase-l4-pass`）。A は L5 で閉鎖。**main 未マージ** |
-| L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（tag `phase-l5-pass`）。B は L4 のまま。**main 未マージ**。次=5分主観（Phase 化しない） |
+| L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`919cfc8` / `phase-l5-pass`）。B は L4 のまま。**main 未マージ**。次=5分主観（Phase 化しない） |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続／④定型追記。G1hf。虐殺短文化。
 
@@ -2765,7 +2765,7 @@
 - **Pass-with-note。** A の凍結点は言い切れた。L2 の 0クランプ再発ではない。B は L4 閉鎖のまま。5分 Live は Gate にしない
 - Fail にしない: 5分主観未実施（Gate 外）
 - 出さない: L4 やり直し、B 再実装、N↑、ジッタ延長、`audio_ms` オフセット、④③、main FF
-- Keep All（commit / tag `phase-l5-pass`）は **親が実施済**。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
+- Keep All（commit / tag `phase-l5-pass`）は **親が実施済**（`919cfc8`）。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
 - 次=5分主観（Phase 化しない。子なし）。④は主観のあと。green なら次指名=④（既存 control/interrupt。1本）。新指紋 or `[flag]` 欠落は④に進まず相談へ
 
 ---
@@ -4017,4 +4017,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-13 | 新親着任。L4 Keep All 確認（`88ad91e` / `phase-l4-pass`）。作業点=`feature/battle-wall-clock`。main は G1 まで（`9453df2`／含む `1dd3c3e`）。W1hf/L3/L4 と D1 は main に載せない。今の本線=なし。子は出さない。相談案 L5（A だけ）は指名待ち |
 | 2026-09-13 | 本線=L5（A だけ。VC `player_local_ms` COMMIT 凍結）。同一ブランチ。B / L4 は触らない。main FF せず。子プロンプト発行 |
 | 2026-09-14 | Phase L5 Pass-with-note。COMMIT スナップを時計にしない。L2 式維持。B は L4 のまま。Keep All は親。次本線なし |
-| 2026-09-14 | L5 Keep All（tag `phase-l5-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は主観のあと。子は出さない |
+| 2026-09-14 | L5 Keep All 確認（`919cfc8` / `phase-l5-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は主観のあと。子は出さない |
