@@ -1438,7 +1438,7 @@
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** L7 Keep All 済。次=5分主観（Phase 化しない。子なし）。④は 5分 green のあと。main FF しない（W1hf/L3/L4/L5/L6/L7 は載せない）。D1 は main に載せない。L4/L5/L6 Keep は残す。5分主観=`221248` は **Fail**（L7 に吸収）。B 再発は ACK readline HOL。A の 204044 形なし。途中切りなし。`[flag]` は 300s 発火（W1hf 未武装ではない）。強制切断 Phase は出さない。
+- **今の本線 = なし。** L7 Keep All 済（`dcbb565` / `phase-l7-pass`）。次=5分主観（Phase 化しない。子なし）。④は 5分 green のあと。main FF しない（W1hf/L3/L4/L5/L6/L7 は載せない）。D1 は main に載せない。L4/L5/L6 Keep は残す。5分主観=`221248` は **Fail**（L7 に吸収）。B 再発は ACK readline HOL。A の 204044 形なし。途中切りなし。`[flag]` は 300s 発火（W1hf 未武装ではない）。強制切断 Phase は出さない。
 - L7 Keep: t38 は chunk26 で `enqueue_done`/play 切れ（最後 play `player_local_ms=170785.125`）。chunk27 は `m0_done`+png 済みで dispatcher に入り（`order_wait_ms=0.1`）`enqueue_ms=12027.2` だが `enqueue_done` なし。専用 1本が `_send_audio_chunk` の ACK `readline` 待ちで占有。その後 `m0_done` は chunk_idx=133 まで。**L4 `cond.wait` 残ではない**（catchup 0 / already_m0_done）。default `to_thread` でもない。1本で足りる。修正＝到着順 enqueue の player 送信は stdin write のみ、stdout ACK は pump スレッド。`max_workers=1` 据え置き。主証拠は 221248 同型 ACK HOL（L6 selfcheck / burst 40 ではない）
 - L6 Keep: t27 は chunk1 で `enqueue_done`/play 切れ。chunk2 は `m0_done`+png 済みで dispatcher は enqueue に入ったが、default `to_thread` が KNN/M0 で埋まって queued/play せず、その後 `m0_done` は chunk_idx=111 まで継続。**L4 `cond.wait` 残ではない**（catchup 0、`already_m0_done` 経路）。修正＝到着順 dispatcher の player enqueue を default `to_thread` 共有から外し、専用 executor 1本。主証拠は 211304 同型 HOL（burst 40 ではない）
 - L5 Keep: t30 `COMMIT_ON_FIRST_ENQUEUE` adopt 後、VC が last-good／state_file の COMMIT スナップを時計にし、同時刻の play JSON を捨てて `audio_ms=0` / `shown_fg=fo` に張った。修正＝VC は COMMIT スナップ last-good を時計にしない。player は play 時に生きた `player_local_ms` を state_file へ出す（callback 非触）。L2 式維持。A の 204044 形は **211304 になし**
@@ -1484,7 +1484,7 @@
 | L4 | 204044 B（enqueue / player 停止） | **Pass-with-note**（2026-09-13）。同一ブランチ。Keep All 済（`88ad91e` / `phase-l4-pass`）。A は L5 で閉鎖。**main 未マージ** |
 | L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`919cfc8` / `phase-l5-pass`）。A の 204044 形は 211304 になし。**main 未マージ** |
 | L6 | 211304 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`c4fc08f` / `phase-l6-pass`）。L4 Keep 残。A / L5 / VC 非触。5分 `221248` は B 再発で Fail → **L7**。**main 未マージ** |
-| L7 | 221248 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`phase-l7-pass`）。L6 executor 1本は残す。A / L5 / VC 非触。④は 5分 green のあと。**main 未マージ** |
+| L7 | 221248 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`dcbb565` / `phase-l7-pass`）。L6 executor 1本は残す。A / L5 / VC 非触。④は 5分 green のあと。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続／④定型追記。G1hf。虐殺短文化。
 
@@ -2833,7 +2833,7 @@
 
 **目的:** `221248` で turn=38 以降 `enqueue_done` / play が止まらないようにする。B だけ。最小。A / L5 / VC 時計は触るな。L6 専用 executor を全面やり直すな。L4 を全面再オープンするな。
 
-**作業ブランチ:** `feature/battle-wall-clock` のまま（HEAD `eb52677`。L6 Keep `c4fc08f` / `phase-l6-pass`）。新ブランチを切るな。
+**作業ブランチ:** `feature/battle-wall-clock` のまま（L7 Keep `dcbb565` / `phase-l7-pass`）。新ブランチを切るな。
 
 **確定事実（覆すな）:**
 - L6 Keep 済。専用 executor 1本は残す。L4 `already_m0_done` も残す
@@ -2878,7 +2878,7 @@
 - **Pass-with-note。** 停止点は言い切れた。L6 executor HOL の残り（ACK readline）。本数の問題ではない。L6 selfcheck / burst 40 を主証拠にしていない。5分 Live は Gate にしない
 - Fail にしない: transcription cp932、ACK/chunk ずれ（talkover は触るな。観察）
 - 出さない: L4/L6 やり直し、A/L5/VC、N↑、executor 本数増、ジッタ延長、④③、main FF、W1 強制切断、5分 Live（未 Keep）
-- Keep All（commit / tag `phase-l7-pass`）は **親が実施済**。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
+- Keep All（commit / tag `phase-l7-pass`）は **親が実施済**（`dcbb565`）。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
 - 次本線=なし。次=5分主観（Phase 化しない。子なし）。④は 5分 green のあと。cp932 / ACK-chunk ずれは観察
 
 ---
@@ -4138,4 +4138,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-14 | 新親着任。作業点=`feature/battle-wall-clock` `eb52677`（L6 Keep=`c4fc08f` / `phase-l6-pass`）。main は G1 まで（`9453df2`）。W1hf/L3/L4/L5/L6 と D1 は main に載せない。今の本線=なし。子は出さない。相談案 L7（221248 の B だけ）は指名待ち |
 | 2026-09-14 | 本線=L7（221248 の B だけ）。同一ブランチ。L6 executor 1本は残す。A / L5 / VC 非触。④は出さない。5分 Live は Gate 外。子プロンプト発行 |
 | 2026-09-14 | Phase L7 Pass-with-note。停止点は専用 executor の ACK readline HOL（1本で足りる。L4 `cond.wait` / default `to_thread` ではない）。Keep All は親。次本線なし。④は出さない |
-| 2026-09-14 | L7 Keep All（`phase-l7-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は 5分 green のあと。子は出さない |
+| 2026-09-14 | L7 Keep All 確認（`dcbb565` / `phase-l7-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は 5分 green のあと。子は出さない |
