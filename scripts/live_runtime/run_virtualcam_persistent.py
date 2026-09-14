@@ -442,10 +442,9 @@ def _resolve_ssot_target(
         sample_rate = int(playback_state.get("sample_rate", 24000) or 24000)
         if sample_rate <= 0:
             sample_rate = 24000
-        if "player_local_ms" in playback_state:
-            player_local_ms = float(playback_state.get("player_local_ms") or 0.0)
-        else:
-            player_local_ms = float(played_samples) * 1000.0 / float(sample_rate)
+        player_local_ms = _playback_clock_ms(
+            playback_state, sample_rate=sample_rate
+        )
 
     # SSOT: audio_ms follows player_local_ms. Do not clamp at 0.
     # session_loop commits base = played + pending (new-turn audio origin).
@@ -469,6 +468,67 @@ def _resolve_ssot_target(
         "step_ms": int(step),
         "base_played_samples": int(base_samples),
     }
+
+
+def _playback_clock_ms(
+    playback_state: dict | None, *, sample_rate: int = 24000
+) -> float:
+    """Live player clock from a playback_state dict (played_samples wins)."""
+    if playback_state is None:
+        return 0.0
+    sr = int(playback_state.get("sample_rate", sample_rate) or sample_rate)
+    if sr <= 0:
+        sr = 24000
+    played = int(playback_state.get("played_samples", 0) or 0)
+    from_played = float(played) * 1000.0 / float(sr)
+    if "player_local_ms" not in playback_state:
+        return from_played
+    # Prefer played_samples when the ms field is a COMMIT-base echo.
+    field_ms = float(playback_state.get("player_local_ms") or 0.0)
+    if played > 0 and abs(field_ms - from_played) > 0.51:
+        return from_played
+    return field_ms
+
+
+def _is_commit_clock_snap(
+    playback_state: dict | None, sync_meta: dict | None
+) -> bool:
+    """True when the state clock equals committed base (frozen COMMIT snap)."""
+    if playback_state is None or sync_meta is None:
+        return False
+    base = int(sync_meta.get("base_played_samples", 0) or 0)
+    if base <= 0:
+        return False
+    sr = int(playback_state.get("sample_rate", 24000) or 24000)
+    if sr <= 0:
+        sr = 24000
+    base_ms = float(base) * 1000.0 / float(sr)
+    return abs(_playback_clock_ms(playback_state, sample_rate=sr) - base_ms) < 0.51
+
+
+def _effective_playback_state(
+    *,
+    playback_state: dict | None,
+    last_good: dict | None,
+    last_drive_state: str | None,
+    sync_meta: dict | None,
+) -> tuple[dict | None, str]:
+    """Pick the clock VC should resolve. Last-good must not be a COMMIT snap."""
+    st_raw = (
+        str(playback_state.get("state", "UNKNOWN") or "UNKNOWN")
+        if playback_state is not None
+        else "UNKNOWN"
+    )
+    effective = playback_state
+    if (
+        st_raw == "UNKNOWN"
+        and last_drive_state == "PLAYING"
+        and last_good is not None
+        and not _is_commit_clock_snap(last_good, sync_meta)
+    ):
+        effective = last_good
+        st_raw = "PLAYING"
+    return effective, st_raw
 
 
 def _fg_frame_path(fg_dir: Path, frame_idx: int) -> Path | None:
@@ -1096,25 +1156,22 @@ def main() -> int:
             if ssot_enabled and not override_active:
                 playback_state = _read_json_file_retry(playback_state_file)
                 sync_meta_candidate = _read_json_file_retry(sync_meta_file)
+                clock_meta = sync_meta_candidate or applied_sync_meta
                 if (
                     playback_state is not None
                     and str(playback_state.get("state", "") or "") == "PLAYING"
+                    and not _is_commit_clock_snap(playback_state, clock_meta)
                 ):
                     b3_last_good_playback_state = dict(playback_state)
-                st_raw = (
-                    str(playback_state.get("state", "UNKNOWN") or "UNKNOWN")
-                    if playback_state is not None
-                    else "UNKNOWN"
-                )
                 # Effective state shared by BG drive + FG select.
-                effective_playback_state = playback_state
-                if (
-                    st_raw == "UNKNOWN"
-                    and b3_last_drive_state == "PLAYING"
-                    and b3_last_good_playback_state is not None
-                ):
-                    effective_playback_state = b3_last_good_playback_state
-                    st_raw = "PLAYING"
+                # L5: do not resolve against a COMMIT-base snap (204044 t30
+                # player_local_ms=99670.5 / audio_ms=0 / shown_fg=fo).
+                effective_playback_state, st_raw = _effective_playback_state(
+                    playback_state=playback_state,
+                    last_good=b3_last_good_playback_state,
+                    last_drive_state=b3_last_drive_state,
+                    sync_meta=clock_meta,
+                )
                 playback_state = effective_playback_state
 
                 # B3hf2: adopt sync_meta once up-front (same DEFER gate as before).
@@ -1141,6 +1198,9 @@ def main() -> int:
                             and int(max_existing_frame) < new_off
                         ):
                             max_existing_frame = None
+                        # Drop COMMIT-time last-good so a failed re-read cannot
+                        # pin player_local_ms to the snap (204044 t30 99670.5).
+                        b3_last_good_playback_state = None
                     applied_sync_meta = sync_meta_candidate
                 elif (
                     sync_meta_candidate is not None

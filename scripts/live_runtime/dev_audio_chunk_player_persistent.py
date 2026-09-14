@@ -209,11 +209,12 @@ class PersistentPcmPlayer:
             except Exception:
                 pass
 
-    def _write_playback_state_file(self) -> None:
+    def _write_playback_state_file(self, stats: dict | None = None) -> None:
         if self.playback_state_file is None:
             return
-        with self.lock:
-            stats = self._stats_locked()
+        if stats is None:
+            with self.lock:
+                stats = self._stats_locked()
         payload = {
             "ok": True,
             "played_samples": int(stats["played_samples"]),
@@ -383,6 +384,12 @@ class PersistentPcmPlayer:
         if transition is not None:
             self._emit_playout_transition(transition, stats)
         self._flush_cb_logs()
+        # Publish the same clock play() just returned so VC does not keep a
+        # stale COMMIT snap (204044 t30 player_local_ms=99670.5). Not callback.
+        try:
+            self._write_playback_state_file(stats)
+        except Exception:
+            pass
 
         return {
             "queued_samples": int(added_samples),
