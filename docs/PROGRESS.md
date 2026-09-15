@@ -1439,7 +1439,7 @@
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** C1 Keep All 済。子は出さない。③/D1マージ/10分 Gate は出さない。L7 Keep All 済（`dcbb565` / `phase-l7-pass`）。5分主観=`135255` は **Pass**。A/B 再発なし。main FF しない（W1hf/L3–L7/C1 は載せない）。L4/L5/L6/L7 Keep は残す。
+- **今の本線 = なし。** C1 Keep All 済（`abe18f8` / `phase-c1-pass`）。子は出さない。③/D1マージ/10分 Gate は出さない。L7 Keep All 済（`dcbb565` / `phase-l7-pass`）。5分主観=`135255` は **Pass**。A/B 再発なし。main FF しない（W1hf/L3–L7/C1 は載せない）。L4/L5/L6/L7 Keep は残す。
 - C1 残件（今実装するな）: 後回し＝強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻の可変（C1 は duration-60 固定）。今出さない＝③連続、D1 main マージ、10分 Gate、3分尺、text trigger、SYSTEM 差し替え、虐殺短文化。次の活動（新親）＝Keep 後 tip で 5分確認（Phase 化しない）。見るもの＝`[last_minute] once=1` → `[battle_control][activate]` 1回 → `[flag]` 300s＋tail＋自動終了。トーン劇変はボーナス（Pass にしない）
 - C1 Keep: 発火は既存 W1hf `_timer` が同じ `stop_thread.wait` で先に `duration_s-60`（5分なら 240s）へ `[last_minute]`、その後 `[flag]`。書き先は既存 `battle_control_live.txt` に `{"type":"control","text":...}` を1回。interrupt 非触。定型=`last_minute_control.txt`（prompt_dir 横。`if language` なし）。admin は置き場だけ。override 60s 未満は last_minute skip。主証拠は `phase_c1_last_minute_selfcheck.py`（5分 Live ではない）
 - L7 Keep: t38 は chunk26 で `enqueue_done`/play 切れ（最後 play `player_local_ms=170785.125`）。chunk27 は `m0_done`+png 済みで dispatcher に入り（`order_wait_ms=0.1`）`enqueue_ms=12027.2` だが `enqueue_done` なし。専用 1本が `_send_audio_chunk` の ACK `readline` 待ちで占有。その後 `m0_done` は chunk_idx=133 まで。**L4 `cond.wait` 残ではない**（catchup 0 / already_m0_done）。default `to_thread` でもない。1本で足りる。修正＝到着順 enqueue の player 送信は stdin write のみ、stdout ACK は pump スレッド。`max_workers=1` 据え置き。主証拠は 221248 同型 ACK HOL（L6 selfcheck / burst 40 ではない）
@@ -1488,7 +1488,7 @@
 | L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`919cfc8` / `phase-l5-pass`）。A の 204044 形は 211304 になし。**main 未マージ** |
 | L6 | 211304 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`c4fc08f` / `phase-l6-pass`）。L4 Keep 残。A / L5 / VC 非触。5分 `221248` は B 再発で Fail → **L7**。**main 未マージ** |
 | L7 | 221248 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`dcbb565` / `phase-l7-pass`）。L6 executor 1本は残す。5分 `135255` Pass（A/B なし・自動終了）。**main 未マージ** |
-| C1 | ④定型追記（残り1分で既存 control 1回） | **Pass-with-note**（2026-09-15）。同一ブランチ。Keep All 済（`phase-c1-pass`）。③/D1 マージ/10分 Gate は出さない。5分確認は新親。**main 未マージ** |
+| C1 | ④定型追記（残り1分で既存 control 1回） | **Pass-with-note**（2026-09-15）。同一ブランチ。Keep All 済（`abe18f8` / `phase-c1-pass`）。③/D1 マージ/10分 Gate は出さない。5分確認は新親。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続。G1hf。虐殺短文化。
 
@@ -2941,7 +2941,7 @@
 - **Pass-with-note。** 発火・書き先・1回は言い切れた。5分 Live は Gate にしない
 - Fail にしない: EN の Keep talking 1行、式の 10分=540s（Gate にしていない）、W1hf selfcheck 追従
 - 出さない: ③、D1 マージ、10分 Gate、強制終了、last_minute 時刻の可変、text trigger、SYSTEM 差し替え、main FF
-- Keep All（commit / tag `phase-c1-pass`）は **親が実施済**。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
+- Keep All（commit / tag `phase-c1-pass`）は **親が実施済**（`abe18f8`）。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
 - 次本線=なし。この親は Keep 後に閉じる。5分確認と次指名は新親
 - 残件（今実装するな）: 後回し＝強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻の可変（C1 は duration-60 固定）。今出さない＝③連続、D1 main マージ、10分 Gate、3分尺、text trigger、SYSTEM 差し替え、虐殺短文化。新親の 5分確認＝`[last_minute] once=1` → `[battle_control][activate]` 1回 → `[flag]` 300s＋tail＋自動終了。トーン劇変はボーナス（Pass にしない）
 
@@ -4206,4 +4206,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-15 | 5分主観 `135255` Pass（`134206` もパイプライン green）。A/B なし。`[flag]` 300s＋tail＋`[OK]`。途中切りなし。`134206` 同セリフ繰り返しは相手側 JP／沈黙（Fail にしない）。④解禁。指名待ち。子は出さない |
 | 2026-09-15 | 本線=C1（④定型追記。既存 control 1回。経過240s）。同一ブランチ。③/D1マージ/10分なし。5分 Live は Gate 外。子プロンプト発行 |
 | 2026-09-15 | Phase C1 Pass-with-note。W1hf スレッドで duration-60 に既存 control 1回。5分 Live は Gate 外。Keep All は親。次本線なし |
-| 2026-09-15 | C1 Keep All（`phase-c1-pass`）。main FF せず。今の本線=なし。子は出さない。5分確認と次指名は新親。この親は閉じる |
+| 2026-09-15 | C1 Keep All 確認（`abe18f8` / `phase-c1-pass`）。main FF せず。今の本線=なし。子は出さない。5分確認と次指名は新親。この親は閉じる |
