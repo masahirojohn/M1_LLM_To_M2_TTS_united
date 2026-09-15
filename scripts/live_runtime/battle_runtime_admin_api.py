@@ -11,6 +11,8 @@ try:
         FALLBACK_LEADERSHIP_OPEN,
         FALLBACK_NORMAL_CONVERSATION,
         FALLBACK_ZOOM_LEADERSHIP_CONTROL,
+        LAST_MINUTE_CONTROL_FILE,
+        resolve_last_minute_control_text,
         resolve_leadership_control_text,
         resolve_leadership_interrupt_text,
         resolve_leadership_open_text,
@@ -24,6 +26,8 @@ except ImportError:
         FALLBACK_LEADERSHIP_OPEN,
         FALLBACK_NORMAL_CONVERSATION,
         FALLBACK_ZOOM_LEADERSHIP_CONTROL,
+        LAST_MINUTE_CONTROL_FILE,
+        resolve_last_minute_control_text,
         resolve_leadership_control_text,
         resolve_leadership_interrupt_text,
         resolve_leadership_open_text,
@@ -345,6 +349,41 @@ def write_control(
     write_json(control_file, payload)
 
     return payload
+
+
+def write_last_minute_prompt_file(
+    *,
+    prompt_dir: Path | str,
+    text: str,
+) -> dict[str, Any]:
+    """Admin 置き場 only. Does not write battle_control_live.txt."""
+    path = Path(prompt_dir) / LAST_MINUTE_CONTROL_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = str(text or "").strip()
+    path.write_text(body + ("\n" if body else ""), encoding="utf-8")
+    return {
+        "type": "last_minute_prompt",
+        "path": str(path),
+        "text": body,
+    }
+
+
+def write_last_minute_control(
+    *,
+    control_file: Path | str = DEFAULT_CONTROL_FILE,
+    prompt_dir: Path | str | None = None,
+    text: str | None = None,
+) -> dict[str, Any] | None:
+    """Existing battle_control write. Interrupt file is not touched."""
+    if text is None:
+        text = resolve_last_minute_control_text(prompt_dir)
+    body = str(text or "").strip()
+    if not body:
+        return None
+    return write_control(
+        control_file=control_file,
+        text=body,
+    )
 
 
 def write_mic_gate(

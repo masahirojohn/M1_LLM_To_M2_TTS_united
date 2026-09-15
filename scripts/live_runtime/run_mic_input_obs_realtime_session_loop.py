@@ -69,6 +69,7 @@ from prompt_dir_runtime_texts import (
     format_battle_control_prompt,
     format_battle_interrupt_prompt,
     format_battle_interrupt_reserve_prompt,
+    resolve_last_minute_control_text,
 )
 from audio_device_name_query import bind_audio_route_or_refuse
 from battle_wall_clock import (
@@ -7968,11 +7969,52 @@ async def _run(args: argparse.Namespace) -> int:
             nonlocal wall_clock_task
             if wall_clock_s is None or wall_clock_task is not None:
                 return
+
+            last_minute_once = {"done": False}
+
+            def _on_wall_clock_last_minute() -> None:
+                if last_minute_once["done"]:
+                    return
+                last_minute_once["done"] = True
+                control_path = (
+                    Path(args.battle_control_file).resolve()
+                    if args.battle_control_file
+                    else None
+                )
+                if control_path is None:
+                    print(
+                        "[battle_wall_clock][last_minute] skip=no_control_file",
+                        flush=True,
+                    )
+                    return
+                last_minute_text = resolve_last_minute_control_text(prompt_dir)
+                if not last_minute_text:
+                    print(
+                        "[battle_wall_clock][last_minute] skip=empty_template",
+                        flush=True,
+                    )
+                    return
+                control_path.parent.mkdir(parents=True, exist_ok=True)
+                control_path.write_text(
+                    json.dumps(
+                        {"type": "control", "text": last_minute_text},
+                        ensure_ascii=False,
+                    ),
+                    encoding="utf-8",
+                )
+                print(
+                    "[battle_wall_clock][last_minute][wrote]",
+                    f"path={control_path}",
+                    f"text={last_minute_text}",
+                    flush=True,
+                )
+
             wall_clock_task = asyncio.create_task(
                 battle_wall_clock_flag_task(
                     duration_s=float(wall_clock_s),
                     expired_event=wall_clock_expired,
                     stop_event=wall_clock_stop,
+                    on_last_minute=_on_wall_clock_last_minute,
                 ),
                 name="battle_wall_clock",
             )

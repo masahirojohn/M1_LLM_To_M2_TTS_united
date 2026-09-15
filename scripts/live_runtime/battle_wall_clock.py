@@ -6,10 +6,11 @@ import json
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 ALLOWED_WALL_CLOCK_MINUTES = frozenset({5, 10})
 DEFAULT_WALL_CLOCK_FILE_NAME = "battle_wall_clock_live.txt"
+LAST_MINUTE_LEAD_S = 60.0
 
 
 def wall_clock_minutes_or_raise(minutes: Any) -> int:
@@ -45,6 +46,24 @@ def resolve_battle_wall_clock_s(
         minutes = wall_clock_minutes_or_raise(file_minutes)
         return float(minutes) * 60.0, "file_min"
     return None, "off"
+
+
+def last_minute_elapsed_s(
+    duration_s: float,
+    *,
+    lead_s: float = LAST_MINUTE_LEAD_S,
+) -> float | None:
+    """Elapsed seconds for remaining-1-minute mark. None = skip (duration <= lead)."""
+    seconds = float(duration_s)
+    lead = float(lead_s)
+    if seconds <= 0:
+        raise ValueError(f"wall-clock duration_s must be > 0, got {seconds}")
+    if lead < 0:
+        raise ValueError(f"last_minute lead_s must be >= 0, got {lead}")
+    mark = seconds - lead
+    if mark <= 0:
+        return None
+    return mark
 
 
 def parse_battle_wall_clock_file(path: Path | str | None) -> int | None:
@@ -106,6 +125,8 @@ async def battle_wall_clock_flag_task(
     duration_s: float,
     expired_event: Any,
     stop_event: asyncio.Event,
+    on_last_minute: Callable[[], None] | None = None,
+    last_minute_lead_s: float = LAST_MINUTE_LEAD_S,
 ) -> None:
     """Separate thread. time.monotonic deadline → flag. Not same-loop timeout."""
     seconds = float(duration_s)
@@ -113,31 +134,65 @@ async def battle_wall_clock_flag_task(
         raise ValueError(f"wall-clock duration_s must be > 0, got {seconds}")
     start_mono = time.monotonic()
     deadline_mono = start_mono + seconds
+    last_mark_s = last_minute_elapsed_s(
+        seconds,
+        lead_s=float(last_minute_lead_s),
+    )
+    last_minute_mono = (
+        start_mono + float(last_mark_s) if last_mark_s is not None else None
+    )
     print(
         "[battle_wall_clock][armed]",
         f"duration_s={seconds:.3f}",
+        f"last_minute_s={last_mark_s if last_mark_s is not None else 'skip'}",
+        f"lead_s={float(last_minute_lead_s):.3f}",
         f"start_mono={start_mono:.3f}",
         f"deadline_mono={deadline_mono:.3f}",
         flush=True,
     )
     stop_thread = threading.Event()
 
+    def _disarm() -> None:
+        print(
+            "[battle_wall_clock][disarmed]",
+            f"elapsed_s={time.monotonic() - start_mono:.3f}",
+            flush=True,
+        )
+
     def _timer() -> None:
-        remaining = deadline_mono - time.monotonic()
-        if remaining > 0 and stop_thread.wait(timeout=remaining):
+        if last_minute_mono is not None:
+            remaining_last = last_minute_mono - time.monotonic()
+            if remaining_last > 0 and stop_thread.wait(timeout=remaining_last):
+                _disarm()
+                return
+            if stop_thread.is_set() or stop_event.is_set():
+                if not expired_event.is_set():
+                    _disarm()
+                return
             print(
-                "[battle_wall_clock][disarmed]",
+                "[battle_wall_clock][last_minute]",
+                "once=1",
                 f"elapsed_s={time.monotonic() - start_mono:.3f}",
+                f"mono={time.monotonic():.3f}",
                 flush=True,
             )
+            if on_last_minute is not None:
+                try:
+                    on_last_minute()
+                except BaseException as e:
+                    print(
+                        "[battle_wall_clock][last_minute][warn]",
+                        f"{type(e).__name__}: {e}",
+                        flush=True,
+                    )
+
+        remaining = deadline_mono - time.monotonic()
+        if remaining > 0 and stop_thread.wait(timeout=remaining):
+            _disarm()
             return
         if stop_thread.is_set() or stop_event.is_set():
             if not expired_event.is_set():
-                print(
-                    "[battle_wall_clock][disarmed]",
-                    f"elapsed_s={time.monotonic() - start_mono:.3f}",
-                    flush=True,
-                )
+                _disarm()
             return
         expired_event.set()
         print(

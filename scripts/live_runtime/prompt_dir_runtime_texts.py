@@ -11,6 +11,7 @@ LEADERSHIP_INTERRUPT_FILE = "leadership_interrupt.txt"
 LEADERSHIP_OPEN_FILE = "leadership_open.txt"
 ZOOM_LEADERSHIP_CONTROL_FILE = "zoom_leadership_control.txt"
 NORMAL_CONVERSATION_FILE = "normal_conversation.txt"
+LAST_MINUTE_CONTROL_FILE = "last_minute_control.txt"
 
 FALLBACK_INTERRUPT_PROMPT = (
     "【管理者割り込み指示】"
@@ -161,3 +162,10 @@ def resolve_normal_conversation_text(
         FALLBACK_NORMAL_CONVERSATION,
     )
     return text
+
+
+def resolve_last_minute_control_text(
+    prompt_dir: Path | str | None = None,
+) -> str:
+    loaded = read_prompt_dir_text(prompt_dir, LAST_MINUTE_CONTROL_FILE)
+    return loaded or ""

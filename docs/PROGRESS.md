@@ -1434,11 +1434,14 @@
 | L5 | 204044 A（VC player_local_ms 凍結） | `pass` | 2026-09-14（Pass-with-note。COMMIT スナップを時計にしない。B は L4 のまま） |
 | L6 | 211304 B 再発（enqueue / play 停止） | `pass` | 2026-09-14（Pass-with-note。到着順 enqueue を default to_thread から外す。L4 cond.wait 残ではない） |
 | L7 | 221248 B 再発（enqueue / play 停止） | `pass` | 2026-09-14（Pass-with-note。enqueue の ACK readline を専用 executor から外す。executor 1本は残す） |
+| C1 | ④定型追記（残り1分で既存 control 1回） | `pass` | 2026-09-15（Pass-with-note。W1hf スレッドで duration-60 に既存 control 1回。5分 Live は Gate 外） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** L7 Keep All 済（`dcbb565` / `phase-l7-pass`）。次=5分主観（Phase 化しない。子なし）。④は 5分 green のあと。main FF しない（W1hf/L3/L4/L5/L6/L7 は載せない）。D1 は main に載せない。L4/L5/L6 Keep は残す。5分主観=`221248` は **Fail**（L7 に吸収）。B 再発は ACK readline HOL。A の 204044 形なし。途中切りなし。`[flag]` は 300s 発火（W1hf 未武装ではない）。強制切断 Phase は出さない。
+- **今の本線 = なし。** C1 Keep All 済。子は出さない。③/D1マージ/10分 Gate は出さない。L7 Keep All 済（`dcbb565` / `phase-l7-pass`）。5分主観=`135255` は **Pass**。A/B 再発なし。main FF しない（W1hf/L3–L7/C1 は載せない）。L4/L5/L6/L7 Keep は残す。
+- C1 残件（今実装するな）: 後回し＝強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻の可変（C1 は duration-60 固定）。今出さない＝③連続、D1 main マージ、10分 Gate、3分尺、text trigger、SYSTEM 差し替え、虐殺短文化。次の活動（新親）＝Keep 後 tip で 5分確認（Phase 化しない）。見るもの＝`[last_minute] once=1` → `[battle_control][activate]` 1回 → `[flag]` 300s＋tail＋自動終了。トーン劇変はボーナス（Pass にしない）
+- C1 Keep: 発火は既存 W1hf `_timer` が同じ `stop_thread.wait` で先に `duration_s-60`（5分なら 240s）へ `[last_minute]`、その後 `[flag]`。書き先は既存 `battle_control_live.txt` に `{"type":"control","text":...}` を1回。interrupt 非触。定型=`last_minute_control.txt`（prompt_dir 横。`if language` なし）。admin は置き場だけ。override 60s 未満は last_minute skip。主証拠は `phase_c1_last_minute_selfcheck.py`（5分 Live ではない）
 - L7 Keep: t38 は chunk26 で `enqueue_done`/play 切れ（最後 play `player_local_ms=170785.125`）。chunk27 は `m0_done`+png 済みで dispatcher に入り（`order_wait_ms=0.1`）`enqueue_ms=12027.2` だが `enqueue_done` なし。専用 1本が `_send_audio_chunk` の ACK `readline` 待ちで占有。その後 `m0_done` は chunk_idx=133 まで。**L4 `cond.wait` 残ではない**（catchup 0 / already_m0_done）。default `to_thread` でもない。1本で足りる。修正＝到着順 enqueue の player 送信は stdin write のみ、stdout ACK は pump スレッド。`max_workers=1` 据え置き。主証拠は 221248 同型 ACK HOL（L6 selfcheck / burst 40 ではない）
 - L6 Keep: t27 は chunk1 で `enqueue_done`/play 切れ。chunk2 は `m0_done`+png 済みで dispatcher は enqueue に入ったが、default `to_thread` が KNN/M0 で埋まって queued/play せず、その後 `m0_done` は chunk_idx=111 まで継続。**L4 `cond.wait` 残ではない**（catchup 0、`already_m0_done` 経路）。修正＝到着順 dispatcher の player enqueue を default `to_thread` 共有から外し、専用 executor 1本。主証拠は 211304 同型 HOL（burst 40 ではない）
 - L5 Keep: t30 `COMMIT_ON_FIRST_ENQUEUE` adopt 後、VC が last-good／state_file の COMMIT スナップを時計にし、同時刻の play JSON を捨てて `audio_ms=0` / `shown_fg=fo` に張った。修正＝VC は COMMIT スナップ last-good を時計にしない。player は play 時に生きた `player_local_ms` を state_file へ出す（callback 非触）。L2 式維持。A の 204044 形は **211304 になし**
@@ -1484,9 +1487,10 @@
 | L4 | 204044 B（enqueue / player 停止） | **Pass-with-note**（2026-09-13）。同一ブランチ。Keep All 済（`88ad91e` / `phase-l4-pass`）。A は L5 で閉鎖。**main 未マージ** |
 | L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`919cfc8` / `phase-l5-pass`）。A の 204044 形は 211304 になし。**main 未マージ** |
 | L6 | 211304 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`c4fc08f` / `phase-l6-pass`）。L4 Keep 残。A / L5 / VC 非触。5分 `221248` は B 再発で Fail → **L7**。**main 未マージ** |
-| L7 | 221248 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`dcbb565` / `phase-l7-pass`）。L6 executor 1本は残す。A / L5 / VC 非触。④は 5分 green のあと。**main 未マージ** |
+| L7 | 221248 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`dcbb565` / `phase-l7-pass`）。L6 executor 1本は残す。5分 `135255` Pass（A/B なし・自動終了）。**main 未マージ** |
+| C1 | ④定型追記（残り1分で既存 control 1回） | **Pass-with-note**（2026-09-15）。同一ブランチ。Keep All 済（`phase-c1-pass`）。③/D1 マージ/10分 Gate は出さない。5分確認は新親。**main 未マージ** |
 
-出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続／④定型追記。G1hf。虐殺短文化。
+出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続。G1hf。虐殺短文化。
 
 ### OBS 音声ルーティング（親定義・子へ固定）
 
@@ -2879,7 +2883,67 @@
 - Fail にしない: transcription cp932、ACK/chunk ずれ（talkover は触るな。観察）
 - 出さない: L4/L6 やり直し、A/L5/VC、N↑、executor 本数増、ジッタ延長、④③、main FF、W1 強制切断、5分 Live（未 Keep）
 - Keep All（commit / tag `phase-l7-pass`）は **親が実施済**（`dcbb565`）。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
-- 次本線=なし。次=5分主観（Phase 化しない。子なし）。④は 5分 green のあと。cp932 / ACK-chunk ずれは観察
+- 次本線=**C1**（2026-09-15 着手。④定型追記。既存 control 1回。③/D1マージ/10分なし）。cp932 / ACK-chunk ずれは観察
+
+---
+
+## Phase C1: ④定型追記（残り1分で既存 control 1回）
+
+**目的:** 壁時計の印（5分なら残り1分＝経過 240s）で、既存 `battle_control` と同じ経路に定型文を **1回** 書く。③は出さない。D1 を main に載せるな。10分は混ぜるな。
+
+**作業ブランチ:** `feature/battle-wall-clock` のまま（tip `f46d137`。L7 Keep `dcbb565` / `phase-l7-pass`）。新ブランチを切るな。
+
+**確定事実（覆すな）:**
+- 5分主観 Pass。`135255` / `134206` とも口・音が5分持続、`[flag]` 300s＋tail＋自動終了。A/B 再発なし。途中切りなし
+- `134206` の同セリフ繰り返しは相手側 JP／沈黙。Fail にしない。虐殺短文化するな
+- L7 Keep 済。L4/L5/L6 Keep は残す
+- ④ ≠ D1。D1 は `docs/ops_third_party.md`（`feature/ops-third-party`。main 未マージのまま）
+- 既存: `in/battle_control_live.txt` の file poll と `[battle_control][activate]`。interrupt は別ファイル
+- 既存: W1hf 壁時計スレッド（`[flag]` / 5/10分）。新 sleep ループを足すな
+- 発火点: 残り1分＝`duration_s - 60`。5分なら経過 240s。1回だけ
+- 文言は今の `--prompt_dir` 横の定型（`if language` 禁止）。中身の創作・虐殺短文化をするな
+- 管理画面は文言の置き場だけ。Streamlit に Live を埋め込むな
+- 短尺 `--battle_wall_clock_override_s` は開発者確認用。5分 Live は C1 Gate にしない。Keep 後に親が依頼
+- 図A / 方式2 / N=2 / `--no-fast_inmemory` / L2 / L5 VC / talkover / G1 / Q1 / W1hf 期限・tail を変えるな
+
+**スコープ（子）:**
+1. 発火は既存 W1hf 壁時計（`scripts/live_runtime/battle_wall_clock.py` のスレッド。session_loop に sleep を足すな）
+2. 書き先は既存 `battle_control`（`write_control` / file poll / `[battle_control][activate]`）。interrupt と混ぜて新プロトコルを作るな
+3. 5分設定で経過 240s に1回だけ activate される証拠。override は開発者確認用（本番 Gate に 5分 Live を載せるな）
+4. 定型ファイルは今の prompt_dir 横。admin は文言の置き場だけ
+
+**スコープ外（C1 禁止）:**
+- ③連続バトル、D1 main マージ、ops_zoom 再発行、10分 Gate
+- connect の system 差し替え、`send_client_content` の SYSTEM 上書き、text trigger 復活
+- session_loop sleep、Streamlit に Live 埋め込み、`asyncio.run` で Live、W1 強制切断
+- 虐殺短文化、文言の創作、talkover / G1 / Q1 / L2 / L5 / L7 改変
+- N↑、ジッタ延長、先行 enqueue、`audio_ms` オフセット
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
+- `in/*.txt`・logs を git に入れるな
+
+**Pass 基準:**
+- [x] 発火が W1hf 壁時計（新 sleep ループなし）
+- [x] 書き先が既存 battle_control。interrupt と別
+- [x] 1回だけ（5分なら 240s）。2回目なし
+- [x] `[battle_control][activate]` の証拠（override 可。5分 Live は Gate 外）
+- [x] `if language` なし。prompt_dir 横。虐殺短文化なし
+- [x] 図A / 方式2 / W1hf tail / L7 / L5 非破壊
+- [x] 親向けサマリーのみ
+
+**子報告要約（2026-09-15）:**
+- 発火: W1hf `_timer` が同じ `stop_thread.wait` で先に `duration_s-60`、その後 `[flag]`。`session_loop` の `asyncio.sleep` は 22 のまま
+- 書き先: `in/battle_control_live.txt` に control JSON 1回。interrupt 非触
+- 証拠: `scripts/tools/phase_c1_last_minute_selfcheck.py`。`last_minute_elapsed_s(300)==240`。短尺 `duration_s=0.40` で `[last_minute] once=1` のあと `[flag]`。2回目なし。override 60s 未満は skip
+- 定型: `last_minute_control.txt`（EN は既存 Final Blow＋Keep talking。JP は既存締め文）。admin は置き場だけ
+- 非破壊: W1hf / G1 / L7 selfcheck PASS。図A / 方式2
+
+**親判定（2026-09-15）:**
+- **Pass-with-note。** 発火・書き先・1回は言い切れた。5分 Live は Gate にしない
+- Fail にしない: EN の Keep talking 1行、式の 10分=540s（Gate にしていない）、W1hf selfcheck 追従
+- 出さない: ③、D1 マージ、10分 Gate、強制終了、last_minute 時刻の可変、text trigger、SYSTEM 差し替え、main FF
+- Keep All（commit / tag `phase-c1-pass`）は **親が実施済**。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
+- 次本線=なし。この親は Keep 後に閉じる。5分確認と次指名は新親
+- 残件（今実装するな）: 後回し＝強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻の可変（C1 は duration-60 固定）。今出さない＝③連続、D1 main マージ、10分 Gate、3分尺、text trigger、SYSTEM 差し替え、虐殺短文化。新親の 5分確認＝`[last_minute] once=1` → `[battle_control][activate]` 1回 → `[flag]` 300s＋tail＋自動終了。トーン劇変はボーナス（Pass にしない）
 
 ---
 
@@ -4139,3 +4203,7 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-14 | 本線=L7（221248 の B だけ）。同一ブランチ。L6 executor 1本は残す。A / L5 / VC 非触。④は出さない。5分 Live は Gate 外。子プロンプト発行 |
 | 2026-09-14 | Phase L7 Pass-with-note。停止点は専用 executor の ACK readline HOL（1本で足りる。L4 `cond.wait` / default `to_thread` ではない）。Keep All は親。次本線なし。④は出さない |
 | 2026-09-14 | L7 Keep All 確認（`dcbb565` / `phase-l7-pass`）。main FF せず。今の本線=なし。次=5分主観（Phase 化しない）。④は 5分 green のあと。子は出さない |
+| 2026-09-15 | 5分主観 `135255` Pass（`134206` もパイプライン green）。A/B なし。`[flag]` 300s＋tail＋`[OK]`。途中切りなし。`134206` 同セリフ繰り返しは相手側 JP／沈黙（Fail にしない）。④解禁。指名待ち。子は出さない |
+| 2026-09-15 | 本線=C1（④定型追記。既存 control 1回。経過240s）。同一ブランチ。③/D1マージ/10分なし。5分 Live は Gate 外。子プロンプト発行 |
+| 2026-09-15 | Phase C1 Pass-with-note。W1hf スレッドで duration-60 に既存 control 1回。5分 Live は Gate 外。Keep All は親。次本線なし |
+| 2026-09-15 | C1 Keep All（`phase-c1-pass`）。main FF せず。今の本線=なし。子は出さない。5分確認と次指名は新親。この親は閉じる |

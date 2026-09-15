@@ -20,7 +20,9 @@ if str(_LIVE) not in sys.path:
 
 from battle_wall_clock import (  # noqa: E402
     ALLOWED_WALL_CLOCK_MINUTES,
+    LAST_MINUTE_LEAD_S,
     battle_wall_clock_flag_task,
+    last_minute_elapsed_s,
     new_wall_clock_expired_flag,
     parse_battle_wall_clock_file,
     resolve_battle_wall_clock_s,
@@ -49,6 +51,9 @@ def _check_admin_ui() -> None:
     assert 'st.button("今すぐ割り込め"' in admin
     assert "audio_route_profile" in admin
     assert "_maybe_user_voice_talkover_cut_in" not in admin
+    assert "last_minute_control.txt" in admin
+    assert "write_last_minute_prompt_file(" in admin
+    assert "この画面は置き場だけ" in admin
     print("[selfcheck][ok] admin 5/10 only; no 3/custom/start/Live", flush=True)
 
 
@@ -74,6 +79,10 @@ def _check_session_loop_keep() -> None:
     assert "new_wall_clock_expired_flag" in loop
     assert "[mic_send][WALL_CLOCK_STOP]" in loop
     assert "[battle_wall_clock][tail_wait]" in loop
+    assert "on_last_minute=" in loop
+    assert "resolve_last_minute_control_text(" in loop
+    assert '"type": "control"' in loop
+    assert "last_minute_text" in loop
     sleep_n = loop.count("asyncio.sleep(")
     assert sleep_n == 22, f"session_loop asyncio.sleep count changed: {sleep_n}"
     assert "await asyncio.sleep" not in loop.split("def _arm_wall_clock_if_needed")[1].split(
@@ -83,6 +92,8 @@ def _check_session_loop_keep() -> None:
     assert "asyncio.wait_for" not in clock_src
     assert "threading.Thread" in clock_src
     assert "stop_thread.wait(" in clock_src
+    assert "[battle_wall_clock][last_minute]" in clock_src
+    assert "LAST_MINUTE_LEAD_S = 60.0" in clock_src
     print(
         "[selfcheck][ok] session_loop flag/task wired; sleep count=22; G1/Q1/talkover keep",
         flush=True,
@@ -97,6 +108,10 @@ def _check_resolve() -> None:
     s, src = resolve_battle_wall_clock_s(cli_minutes=10, override_s=2.5)
     assert (s, src) == (2.5, "override_s")
     assert resolve_battle_wall_clock_s() == (None, "off")
+    assert LAST_MINUTE_LEAD_S == 60.0
+    assert last_minute_elapsed_s(300.0) == 240.0
+    assert last_minute_elapsed_s(600.0) == 540.0
+    assert last_minute_elapsed_s(2.5) is None
     try:
         wall_clock_minutes_or_raise(3)
         raise AssertionError("3 minutes must be rejected")

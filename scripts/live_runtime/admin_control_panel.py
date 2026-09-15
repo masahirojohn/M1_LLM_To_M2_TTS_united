@@ -35,6 +35,7 @@ from scripts.live_runtime.battle_runtime_admin_api import (
     write_smith_effect,
     write_vad_profile,
     write_battle_wall_clock,
+    write_last_minute_prompt_file,
 )
 from scripts.live_runtime.audio_device_name_query import (
     PROFILE_LABELS,
@@ -42,6 +43,8 @@ from scripts.live_runtime.audio_device_name_query import (
     resolve_audio_route_profile,
 )
 from scripts.live_runtime.prompt_dir_runtime_texts import (
+    LAST_MINUTE_CONTROL_FILE,
+    resolve_last_minute_control_text,
     resolve_leadership_control_text,
     resolve_leadership_interrupt_text,
     resolve_leadership_open_text,
@@ -213,6 +216,25 @@ def main() -> None:
         )
         _append_ui_log(f"wall_clock minutes={clock_minutes}")
         st.success(f"バトル尺 {clock_minutes}分 を反映しました。")
+
+    st.caption(
+        "残り1分定型は prompt_dir 横 last_minute_control.txt。"
+        "壁時計が既存 battle_control に1回出す。この画面は置き場だけ。"
+        "Live は埋め込まない。"
+    )
+    last_minute_text = st.text_area(
+        LAST_MINUTE_CONTROL_FILE,
+        value=resolve_last_minute_control_text(prompt_dir),
+        height=80,
+        key="last_minute_control_text",
+    )
+    if st.button("残り1分定型を保存", use_container_width=False):
+        write_last_minute_prompt_file(
+            prompt_dir=prompt_dir,
+            text=last_minute_text,
+        )
+        _append_ui_log(f"last_minute_prompt saved dir={prompt_dir}")
+        st.success("残り1分定型を prompt_dir に保存しました。")
 
     st.divider()
 
