@@ -1434,13 +1434,20 @@
 | L5 | 204044 A（VC player_local_ms 凍結） | `pass` | 2026-09-14（Pass-with-note。COMMIT スナップを時計にしない。B は L4 のまま） |
 | L6 | 211304 B 再発（enqueue / play 停止） | `pass` | 2026-09-14（Pass-with-note。到着順 enqueue を default to_thread から外す。L4 cond.wait 残ではない） |
 | L7 | 221248 B 再発（enqueue / play 停止） | `pass` | 2026-09-14（Pass-with-note。enqueue の ACK readline を専用 executor から外す。executor 1本は残す） |
-| C1 | ④定型追記（残り1分で既存 control 1回） | `pass` | 2026-09-15（Pass-with-note。W1hf スレッドで duration-60 に既存 control 1回。5分 Live は Gate 外） |
+| C1 | ④定型追記（残り1分で既存 control 1回） | `pass` | 2026-09-15（Pass-with-note。W1hf スレッドで duration-60 に既存 control 1回。5分確認=`220333` Pass） |
+| OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | `pass` | 2026-09-16（Pass-with-note。コードなし。耳 Pass。Q1 エイリアスは出さない） |
+| D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | `pass` | 2026-09-16（Pass-with-note。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 実施） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** C1 Keep All 済（`abe18f8` / `phase-c1-pass`）。子は出さない。③/D1マージ/10分 Gate は出さない。L7 Keep All 済（`dcbb565` / `phase-l7-pass`）。5分主観=`135255` は **Pass**。A/B 再発なし。main FF しない（W1hf/L3–L7/C1 は載せない）。L4/L5/L6/L7 Keep は残す。
-- C1 残件（今実装するな）: 後回し＝強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻の可変（C1 は duration-60 固定）。今出さない＝③連続、D1 main マージ、10分 Gate、3分尺、text trigger、SYSTEM 差し替え、虐殺短文化。次の活動（新親）＝Keep 後 tip で 5分確認（Phase 化しない）。見るもの＝`[last_minute] once=1` → `[battle_control][activate]` 1回 → `[flag]` 300s＋tail＋自動終了。トーン劇変はボーナス（Pass にしない）
+- **今の本線 = なし。** D2 Keep All 済（tag `phase-d2-pass`）。⑤ OS は閉じた。C1 Keep=`abe18f8` / `phase-c1-pass`。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2 と D1 は載せない）。コード子なし。Q1 エイリアス／⑥／強制終了／③／en_normal／Voizard は指名待ち。
+- **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
+  - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス
+  - 次候補（D2 Keep 後）: en_normal 反映（P1 同型。`--prompt_dir configs/prompts_en`。20/30 同居禁止。添付パスはユーザーが指名。10分は Gate にしない）
+  - その次: Voizard OS（出側。コードなし。ダメなら捨て）
+  - 残し: ペースダウン新実装はしない。既存「通常会話へ戻す」は control 1回。prompt_dir ホットスワップではない。効き確認は任意主観
+- OS5 Keep: 挿入点＝Zoom Speaker→VAIO→Banana B1→NVIDIA Broadcast→開発者 `--mic_input_device`。出＝CABLE Input。Zoom Mic＝CABLE Output。`--audio_route_profile zoom` の入名前は今も `Voicemeeter Out B1`。番号はメモリのみ（165851 の 11/25 は一例。焼くな）。耳正本=`sess_os5_en_subj_20260916_165851`
 - C1 Keep: 発火は既存 W1hf `_timer` が同じ `stop_thread.wait` で先に `duration_s-60`（5分なら 240s）へ `[last_minute]`、その後 `[flag]`。書き先は既存 `battle_control_live.txt` に `{"type":"control","text":...}` を1回。interrupt 非触。定型=`last_minute_control.txt`（prompt_dir 横。`if language` なし）。admin は置き場だけ。override 60s 未満は last_minute skip。主証拠は `phase_c1_last_minute_selfcheck.py`（5分 Live ではない）
 - L7 Keep: t38 は chunk26 で `enqueue_done`/play 切れ（最後 play `player_local_ms=170785.125`）。chunk27 は `m0_done`+png 済みで dispatcher に入り（`order_wait_ms=0.1`）`enqueue_ms=12027.2` だが `enqueue_done` なし。専用 1本が `_send_audio_chunk` の ACK `readline` 待ちで占有。その後 `m0_done` は chunk_idx=133 まで。**L4 `cond.wait` 残ではない**（catchup 0 / already_m0_done）。default `to_thread` でもない。1本で足りる。修正＝到着順 enqueue の player 送信は stdin write のみ、stdout ACK は pump スレッド。`max_workers=1` 据え置き。主証拠は 221248 同型 ACK HOL（L6 selfcheck / burst 40 ではない）
 - L6 Keep: t27 は chunk1 で `enqueue_done`/play 切れ。chunk2 は `m0_done`+png 済みで dispatcher は enqueue に入ったが、default `to_thread` が KNN/M0 で埋まって queued/play せず、その後 `m0_done` は chunk_idx=111 まで継続。**L4 `cond.wait` 残ではない**（catchup 0、`already_m0_done` 経路）。修正＝到着順 dispatcher の player enqueue を default `to_thread` 共有から外し、専用 executor 1本。主証拠は 211304 同型 HOL（burst 40 ではない）
@@ -1488,9 +1495,11 @@
 | L5 | 204044 A（VC player_local_ms 凍結） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`919cfc8` / `phase-l5-pass`）。A の 204044 形は 211304 になし。**main 未マージ** |
 | L6 | 211304 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`c4fc08f` / `phase-l6-pass`）。L4 Keep 残。A / L5 / VC 非触。5分 `221248` は B 再発で Fail → **L7**。**main 未マージ** |
 | L7 | 221248 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`dcbb565` / `phase-l7-pass`）。L6 executor 1本は残す。5分 `135255` Pass（A/B なし・自動終了）。**main 未マージ** |
-| C1 | ④定型追記（残り1分で既存 control 1回） | **Pass-with-note**（2026-09-15）。同一ブランチ。Keep All 済（`abe18f8` / `phase-c1-pass`）。③/D1 マージ/10分 Gate は出さない。5分確認は新親。**main 未マージ** |
+| C1 | ④定型追記（残り1分で既存 control 1回） | **Pass-with-note**（2026-09-15）。同一ブランチ。Keep All 済（`abe18f8` / `phase-c1-pass`）。5分確認=`220333` Pass。③/D1 マージ/10分 Gate は出さない。**main 未マージ** |
+| OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | **Pass-with-note**（2026-09-16）。コードなし。耳 Pass。挿入点＝B1 の後→NVIDIA→開発者 `--mic_input_device`。Q1 エイリアス／⑥／ops_zoom 再発行は出さない。**main 未マージ** |
+| D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | **Pass-with-note**（2026-09-16）。同一ブランチ。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 実施（tag `phase-d2-pass`）。**main 未マージ** |
 
-出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス。D1 の main マージ。ops_zoom 再発行。口 talkover ゲート。主導権／Zoom主導権。③連続。G1hf。虐殺短文化。
+出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権／Zoom主導権。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard PCM。10分 Gate。main FF。
 
 ### OBS 音声ルーティング（親定義・子へ固定）
 
@@ -1514,6 +1523,76 @@
 
 第三者向け抜き出し（SSOT は本節）: `docs/ops_zoom_third_party.md`
 
+### ⑤ OS（NVIDIA・コードなし・2026-09-16 Pass-with-note）
+
+ユーザー番号「④相手音声抽出」＝この⑤。PROGRESS ④は C1（済み）。混ぜるな。⑥（Speex／逆位相／「AECしてから NVIDIA」）は出さない。当面 Zoom。ops_zoom は再発行しない。
+
+**挿入点（Z2b の上にロック）:**
+
+```text
+[出・触るな]  M1 --audio_device → CABLE Input → Zoom Mic=CABLE Output
+[入・Z2b維持] Zoom Speaker → VAIO → Banana VAIO strip B1 のみ（CABLE を Hardware In に足すな）
+[入・⑤]      Voicemeeter Out B1 → NVIDIA Broadcast → M1 --mic_input_device（開発者上書き）
+```
+
+- Banana=`voicemeeterpro.exe`。Zoom Speaker=VAIO / Cam=Unity Video Capture。主導権 mute+interrupt は Zoom では使わない
+- `--audio_route_profile zoom` は変えていない。第三者経路の Zoom 入名前は今も `Voicemeeter Out B1`
+- この回の M1 入は開発者 `--mic_input_device`＝`マイク (NVIDIA Broadcast)`。出＝CABLE Input。番号は再クエリのみ（この回 11 / 25。ファイルに焼くな）
+- Q1 名前エイリアスは **今出さない**（指名待ち。番号は焼くな）
+
+**短聴取（2026-09-16）:**
+- 正本=`sess_os5_en_subj_20260916_165851`（`165529` も同配線）。`--audio_route_profile zoom` 未使用
+- 耳 **Pass**。遠隔声: `has_spoken=True` かつ `input_audio_ms>0`（例 turn2=760 / turn3=2400）。BGM だけ: turn4 `has_spoken=False` `input_audio_ms=0` `end_reason=no_speech`（25s）。主観＝相手の声→AI返信あり、BGMだけ→AI音声なし
+- Z2b 非破壊。mic≠CABLE Output。出＝CABLE Input
+- Fail にしない: `--turns 4` で止まらず Ctrl+C（両本とも turn14 手前で切断。`[OK]` / `[flag]` なし）。原因＝`in/battle_wall_clock_live.txt` が `minutes=5` のまま `source=file_min duration_s=300` で武装。強制終了 Phase にしない
+- I1 idle（`idle_fired=True` / `input_audio_ms=0`）は BGM-as-speech ではない。⑤ Fail にしない
+
+### Phase D2: Zoom 手順の Z2b / Zoom+NB 分離 docs
+
+**目的:** `docs/ops_zoom_nb.md` を新設し、Z2b のみ と Zoom+NB を最初からコマンドまで分ける。`docs/ops_zoom_third_party.md` は触るな。コードなし。
+
+**作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチ禁止。D1（`feature/ops-third-party`）は載せるな。main FF するな。
+
+**確定事実（覆すな）:**
+- ⑤ OS は閉じた。Pass-with-note。耳=`165851`。コードなし。Q1 エイリアスは出していない
+- NB 挿入点 Keep: Zoom Speaker→VAIO→Banana B1→Broadcast→開発者 `--mic_input_device`。出＝CABLE Input。Zoom Mic＝CABLE Output / Speaker＝VAIO
+- `--audio_route_profile zoom` の入名前は今も `Voicemeeter Out B1`
+- 番号スナップショットは「この機の一例」。11/25 を SSOT にしない。ファイルに焼くな
+- 再クエリは毎回ではない。入れ直し・再起動・USB・Banana/Broadcast 起動順変更時
+- `in/battle_wall_clock_live.txt` が残ると `--turns` は無効、と1行。強制終了は書くな
+- D1 ≠ D2。D1 は `docs/ops_third_party.md`（main 未マージのまま）
+
+**スコープ（子）:**
+1. 新ファイル `docs/ops_zoom_nb.md` のみ
+2. 最初から **Z2b のみ** と **Zoom+NB** を分ける（配線→起動順→Zoom 設定→再クエリ→コマンド）
+3. 品質凍結フラグは既存（方式2・図A・N=2・`--no-fast_inmemory`・jitter 300/240・silence 350）
+4. JP コマンド＋ EN 差分（ops_zoom の EN 節と同型。`if language` 禁止）
+
+**スコープ外（D2 禁止）:**
+- `docs/ops_zoom_third_party.md` の編集・再発行
+- Python / session_loop / Q1 エイリアス / Voizard PCM / ⑥ AEC
+- 強制終了の手順化、③連続、D1 マージ、10分 Gate、main FF
+- connect の SYSTEM 差し替え、text trigger 復活、session_loop ミックス
+- 虐殺短文化、番号永久決め打ち、`--audio_route_profile zoom` の名前変更
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
+- `in/*.txt`・logs を git に入れるな
+
+**Pass 基準:**
+- [x] 新ファイルのみ。ops_zoom 差分なし
+- [x] Z2b のみ と Zoom+NB が最初からコマンドまで分離
+- [x] 挿入点 Keep。zoom 入名前は B1 のまま
+- [x] 再クエリ「いつ取り直すか」あり。毎回必須と書かない
+- [x] 番号は一例と明記。11/25 を SSOT にしない
+- [x] 壁時計ファイルが残ると `--turns` 無効、の1行。強制終了は書かない
+- [x] 親向けサマリーのみ
+
+**親判定（2026-09-16）:**
+- **Pass-with-note。** `docs/ops_zoom_nb.md` のみ。ops_zoom / D1 / コード 非触
+- Fail にしない: 品質凍結の散文が NB 節のみ（Z2b コマンドにも jitter/N=2/`--no-fast_inmemory`/silence 350 はある）。NB コマンドの `$cableIn`/`$micIn` が空（焼き込み禁止どおり）
+- 出さない: Q1 エイリアス、⑥、強制終了、③、en_normal、Voizard、D1 マージ、ops_zoom 再発行、main FF
+- Keep All（commit / tag `phase-d2-pass`）は **親が実施**。子はしない。`in/*.txt`・logs・prompts 運用差分は入れない。**main 未マージ**
+- 次本線=なし。指名待ち（次候補＝en_normal。添付パスはユーザーが指名）
+
 ### 当面の非本線（今は実装させない）
 
 - API `end→first` 短縮
@@ -1527,6 +1606,7 @@
 - 当てフリの Python scale／座標拡大
 - Slack トリガ本番化
 - B全面再オープン／リップ品質本線化
+- ⑥ AEC（Speex／逆位相／「AECしてから NVIDIA」）。session_loop ミックス／DSP
 - 再生中 mic の新 barge-in 経路／二重 InputStream 本線化／主導権を Zoom で使う
 - P1b 観察の Live first PCM 遅延／`audio_ms=0` 口閉じ。**バースト専用処理は新設しない**
 - L1 指紋 A（seam の VC `audio_ms=0`）は **L2 で閉じた**。N↑・ジッタ延長・虐殺短文化・バースト専用は出さない
@@ -2943,7 +3023,8 @@
 - 出さない: ③、D1 マージ、10分 Gate、強制終了、last_minute 時刻の可変、text trigger、SYSTEM 差し替え、main FF
 - Keep All（commit / tag `phase-c1-pass`）は **親が実施済**（`abe18f8`）。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
 - 次本線=なし。この親は Keep 後に閉じる。5分確認と次指名は新親
-- 残件（今実装するな）: 後回し＝強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻の可変（C1 は duration-60 固定）。今出さない＝③連続、D1 main マージ、10分 Gate、3分尺、text trigger、SYSTEM 差し替え、虐殺短文化。新親の 5分確認＝`[last_minute] once=1` → `[battle_control][activate]` 1回 → `[flag]` 300s＋tail＋自動終了。トーン劇変はボーナス（Pass にしない）
+- **5分確認（2026-09-15・Phase 化していない）:** `sess_en_live1_subj_20260915_220333` **Pass**。`[last_minute] once=1` elapsed=240s → `[battle_control][activate]` 1回（turn=39）→ `[flag]` elapsed=300s → `tail_wait`（cut_mid_line=0 / clear_queue=0）→ `[OK]`。Ctrl+C なし。AUDIO_BEFORE_M0=0。A/B 再発なし。主観＝口・音5分継続／勝利確認への切替。ログ transcription に `inevitable` / `My victory` / `crushed`（turn40+）。トーン劇変はボーナス（Pass 条件ではない）。UNDERRUN 41 は散発・Fail にしない
+- 残件（今実装するな）: 申し送り「残件」箇条書きを正とする。⑤は OS Pass-with-note（本節「⑤ OS」）。D2 は docs のみ
 
 ---
 
@@ -3315,6 +3396,8 @@
 | Z1 | Zoom 配信検証（JP + EN） | `pass` | 2026-08-21（片方向。再開しない） |
 | Z2 | Zoom 受信→M1 mic（OS 分離ミックス） | `hold` | 2026-08-22（受信 virtual mic 無し。Fail ではない） |
 | Z2b | Voicemeeter Banana 導入＋JP スマホ確認 | `pass` | 2026-08-22 |
+| OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | `pass` | 2026-09-16（Pass-with-note。コードなし。耳 Pass） |
+| D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | `pass` | 2026-09-16（Pass-with-note。`docs/ops_zoom_nb.md`。ops_zoom 非触） |
 | （backlog） | EN-DB1 knn GT 穴（id6=0 / id4=1） | — | Hold の前提ではない。DB 再作成時 |
 | （backlog） | angry `leftdown` / `rightup` 欠 | — | 資産追加時は `_` なし。今は捏造しない |
 | （backlog） | EN 顔上下動時 BGV↔M0 ズレ | — | B 残差の EN 再発。EN-DUR2 T6 / Z1 でも観察。今は再開しない |
@@ -4207,3 +4290,9 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-15 | 本線=C1（④定型追記。既存 control 1回。経過240s）。同一ブランチ。③/D1マージ/10分なし。5分 Live は Gate 外。子プロンプト発行 |
 | 2026-09-15 | Phase C1 Pass-with-note。W1hf スレッドで duration-60 に既存 control 1回。5分 Live は Gate 外。Keep All は親。次本線なし |
 | 2026-09-15 | C1 Keep All 確認（`abe18f8` / `phase-c1-pass`）。main FF せず。今の本線=なし。子は出さない。5分確認と次指名は新親。この親は閉じる |
+| 2026-09-15 | 新親着任。作業点=`feature/battle-wall-clock` `b831c7e`（C1 Keep=`abe18f8` / `phase-c1-pass`）。main は G1 まで（`9453df2`）。W1hf/L3–L7/C1 と D1 は main に載せない。今の本線=なし。子は出さない。次=C1 5分確認（Phase 化しない） |
+| 2026-09-15 | C1 5分確認 `220333` Pass。`[last_minute] once=1`→activate 1回→`[flag]` 300s＋tail＋`[OK]`。主観一致。A/B なし。今の本線=なし。指名待ち。子は出さない |
+| 2026-09-15 | 本線=⑤ OS 実験（NVIDIA。コードなし）。ユーザー④＝PROGRESS ⑤。C1 は閉じた。挿入点＝Z2b 上（B1 の後）。`--audio_route_profile zoom` 非変更。⑥/Q1 エイリアス/ops_zoom 再発行/main FF なし。短聴取待ち。子は出さない |
+| 2026-09-16 | ⑤ OS Pass-with-note。短聴取 `165851` 耳 Pass（声 `has_spoken`+ms>0 / BGM turn4 no_speech 0ms）。mic名=`マイク (NVIDIA Broadcast)`。開発者 `--mic_input_device`（zoom プロファイル未使用）。コードなし。Ctrl+C は壁時計 file 5分武装（`--turns 4` 非停止）。⑤ Fail にも強制終了にもしない。Q1 エイリアス／⑥／ops_zoom 再発行／main FF なし。今の本線=なし。指名待ち。子は出さない |
+| 2026-09-16 | 本線=D2（docs のみ。`docs/ops_zoom_nb.md`。ops_zoom 非触）。⑤は閉じた。残件は申し送り箇条書き。コード子なし。D2 子プロンプト発行 |
+| 2026-09-16 | Phase D2 Pass-with-note。`docs/ops_zoom_nb.md` のみ。Z2b / Zoom+NB 分離。ops_zoom 非触。Keep All は親。次本線なし。en_normal は指名＋添付パス待ち |
