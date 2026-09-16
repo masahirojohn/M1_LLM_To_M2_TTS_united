@@ -1437,16 +1437,17 @@
 | C1 | ④定型追記（残り1分で既存 control 1回） | `pass` | 2026-09-15（Pass-with-note。W1hf スレッドで duration-60 に既存 control 1回。5分確認=`220333` Pass） |
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | `pass` | 2026-09-16（Pass-with-note。コードなし。耳 Pass。Q1 エイリアスは出さない） |
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | `pass` | 2026-09-16（Pass-with-note。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 実施） |
+| P1c | EN 通常（en_normal）コラボ prompt 差し替え | `pass` | 2026-09-17（Pass-with-note。prompt のみ。SHA256 一致。30 空。Keep All 実施。10分 Gate にしない） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。⑤ OS は閉じた。C1 Keep=`abe18f8` / `phase-c1-pass`。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2 と D1 は載せない）。コード子なし。Q1 エイリアス／⑥／強制終了／③／en_normal／Voizard は指名待ち。
+- **今の本線 = なし。** P1c Keep All 済（tag `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c と D1 は載せない）。コード子なし。10分 Live は Gate にしない（任意）。Q1 エイリアス／⑥／強制終了／③／Voizard は指名待ち。この親は閉じる。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス
-  - 次候補（D2 Keep 後）: en_normal 反映（P1 同型。`--prompt_dir configs/prompts_en`。20/30 同居禁止。添付パスはユーザーが指名。10分は Gate にしない）
-  - その次: Voizard OS（出側。コードなし。ダメなら捨て）
+  - 次候補（P1c Keep 後）: Voizard OS（出側。コードなし。ダメなら捨て）
   - 残し: ペースダウン新実装はしない。既存「通常会話へ戻す」は control 1回。prompt_dir ホットスワップではない。効き確認は任意主観
+  - 10分 Live は Keep 後 tip の任意。今の子に入れない
 - OS5 Keep: 挿入点＝Zoom Speaker→VAIO→Banana B1→NVIDIA Broadcast→開発者 `--mic_input_device`。出＝CABLE Input。Zoom Mic＝CABLE Output。`--audio_route_profile zoom` の入名前は今も `Voicemeeter Out B1`。番号はメモリのみ（165851 の 11/25 は一例。焼くな）。耳正本=`sess_os5_en_subj_20260916_165851`
 - C1 Keep: 発火は既存 W1hf `_timer` が同じ `stop_thread.wait` で先に `duration_s-60`（5分なら 240s）へ `[last_minute]`、その後 `[flag]`。書き先は既存 `battle_control_live.txt` に `{"type":"control","text":...}` を1回。interrupt 非触。定型=`last_minute_control.txt`（prompt_dir 横。`if language` なし）。admin は置き場だけ。override 60s 未満は last_minute skip。主証拠は `phase_c1_last_minute_selfcheck.py`（5分 Live ではない）
 - L7 Keep: t38 は chunk26 で `enqueue_done`/play 切れ（最後 play `player_local_ms=170785.125`）。chunk27 は `m0_done`+png 済みで dispatcher に入り（`order_wait_ms=0.1`）`enqueue_ms=12027.2` だが `enqueue_done` なし。専用 1本が `_send_audio_chunk` の ACK `readline` 待ちで占有。その後 `m0_done` は chunk_idx=133 まで。**L4 `cond.wait` 残ではない**（catchup 0 / already_m0_done）。default `to_thread` でもない。1本で足りる。修正＝到着順 enqueue の player 送信は stdin write のみ、stdout ACK は pump スレッド。`max_workers=1` 据え置き。主証拠は 221248 同型 ACK HOL（L6 selfcheck / burst 40 ではない）
@@ -1498,6 +1499,7 @@
 | C1 | ④定型追記（残り1分で既存 control 1回） | **Pass-with-note**（2026-09-15）。同一ブランチ。Keep All 済（`abe18f8` / `phase-c1-pass`）。5分確認=`220333` Pass。③/D1 マージ/10分 Gate は出さない。**main 未マージ** |
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | **Pass-with-note**（2026-09-16）。コードなし。耳 Pass。挿入点＝B1 の後→NVIDIA→開発者 `--mic_input_device`。Q1 エイリアス／⑥／ops_zoom 再発行は出さない。**main 未マージ** |
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | **Pass-with-note**（2026-09-16）。同一ブランチ。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 済（`6f2acae` / `phase-d2-pass`）。**main 未マージ** |
+| P1c | EN 通常（en_normal）コラボ prompt 差し替え | **Pass-with-note**（2026-09-17）。同一ブランチ。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All 実施（tag `phase-p1c-pass`）。10分 Gate にしない。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権／Zoom主導権。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard PCM。10分 Gate。main FF。
 
@@ -2426,6 +2428,56 @@
 - 再発時の疑い順のみ記録: mouth 前線 → 到着順 enqueue 頭止め → 否定後に M0 N
 - Keep All（commit / tag `phase-p1b-pass`）は **親が実施**。子はしない。`in/*.txt` は入れない。`main` マージは別依頼
 - 次本線=なし（指名待ち）→ **L1**（2026-09-10 着手。計測のみ）
+
+---
+
+## Phase P1c: EN 通常（en_normal）コラボ prompt 差し替え
+
+**目的:** 本番 EN 通常（`--prompt_dir configs/prompts_en`）の本文を添付 `cat_collab_college.txt.md` に差し替える。分割のみ。要約・改作しない。コードなし。10分 Live は Gate にしない。
+
+**作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチ禁止。prompt 子のみ。コード実装子は出さない。
+
+**確定事実（覆すな）:**
+- P1 Keep: loader は dir 連結 → **20 と 30 に長さ方針を同居させるな**。`prompts_en`＝20あり30空。切替は `--prompt_dir`
+- 添付 SSOT = `C:\Users\john\Downloads\cat_collab_college.txt.md`（SHA256 `36dd3862126f69b524e7ad15ec8d0a71867b09f0feba26edc8af97ff0a33ce81`）。猫側コラボ。要約・改作するな
+- `college_calm` は相手役。使うな
+- 通常の長さ = 添付 §5 Pacing（1–3文、相手にターンを譲る）。バトルの「さえぎられるまで」を 20 に入れるな
+- 現行 `prompts_en/00` の emo 規則と「[emo:] を読み上げるな」「Never reply in Japanese」は残す。P1b の battle 許可リストへ寄せるな
+- connect の SYSTEM 差し替え・text trigger 復活・`if language`・JP prompts・`prompts_en_battle`・YAML・session_loop は触るな
+- 10分 Live は Keep 後 tip の任意。今の子に入れない
+
+**スコープ（子）:**
+1. 添付を `configs/prompts_en/_collab_source.md` にコピー（P1b の `_studio_source.md` と同型。SHA256 一致）
+2. `00` は現行を残す（emo リストを battle に寄せない）
+3. `10`＝添付のうち §5 Pacing 以外（Role & Persona … Tone & Style … Few-Shot）
+4. `20`＝§5 Pacing のみ。`until interrupted` なし
+5. `30` は空のまま。40–80・interrupt/leadership/`normal_conversation.txt` は触るな
+
+**スコープ外（P1c 禁止）:**
+- JP / `prompts_en_battle` / `prompts_en_dur` / YAML / session_loop / コード
+- 10分 Gate、二重 Live、虐殺短文化、battle への同居
+- connect の SYSTEM 差し替え、text trigger、`if language`
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
+- `in/*.txt`・logs を git に入れるな
+
+**Pass 基準:**
+- [x] `_collab_source.md` が添付と SHA256 一致
+- [x] 分割が添付と対応。20 に `until interrupted` なし。30 空
+- [x] `00` の emo と Never Japanese が現行のまま。battle 許可リストへ寄せていない
+- [x] JP / `prompts_en_battle` 非触
+- [x] 親向けサマリーのみ。10分 Live は Gate にしない
+
+**子報告要約（2026-09-17）:**
+- `_collab_source.md` / 添付 SHA256 `36dd3862126f69b524e7ad15ec8d0a71867b09f0feba26edc8af97ff0a33ce81` 一致
+- `10`＝§5 以外（4 の次が 6）。`20`＝§5 Pacing のみ。`until interrupted` なし。`30` 空。`00` 現行（1_1/1_2/2_0/9_1/9_2）
+- `college_calm` 未使用。JP / battle / YAML / session_loop 非触
+
+**親判定（2026-09-17）:**
+- **Pass-with-note。** 分割と SHA256 は言い切れた。10分 Live は Gate にしない
+- Fail にしない: 作業ツリーの JP `last_minute_control.txt` 汚れ（P1c 対象外。Keep に入れない）
+- 出さない: battle 同居、P1b emo 寄せ、コード、10分 Gate、main FF
+- Keep All（`configs/prompts_en/_collab_source.md` / `10` / `20` ＋ PROGRESS。tag `phase-p1c-pass`）は **親が実施**。`00`/`30` は差分なし。JP / battle / `in/*.txt`・logs は入れない。**main 未マージ**
+- 次本線=なし。この親は閉じる。次候補＝Voizard OS（コードなし。ダメなら捨て）。10分 Live は任意（Gate にしない）
 
 ---
 
@@ -4297,3 +4349,5 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-16 | 本線=D2（docs のみ。`docs/ops_zoom_nb.md`。ops_zoom 非触）。⑤は閉じた。残件は申し送り箇条書き。コード子なし。D2 子プロンプト発行 |
 | 2026-09-16 | Phase D2 Pass-with-note。`docs/ops_zoom_nb.md` のみ。Z2b / Zoom+NB 分離。ops_zoom 非触。Keep All は親。次本線なし。en_normal は指名＋添付パス待ち |
 | 2026-09-16 | D2 Keep All 確認（`6f2acae` / `phase-d2-pass`）。main FF せず。今の本線=なし。子は出さない。次＝en_normal（指名＋添付パス待ち） |
+| 2026-09-16 | 本線=P1c（en_normal。prompt のみ。`configs/prompts_en` 00/10/20。30 空）。添付=`cat_collab_college.txt.md`。10分 Gate にしない。コード子なし。P1c 子プロンプト発行 |
+| 2026-09-17 | Phase P1c Pass-with-note。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All は親。10分 Gate にしない。次本線なし |
