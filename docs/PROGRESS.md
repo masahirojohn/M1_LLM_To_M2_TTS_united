@@ -1442,7 +1442,7 @@
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** P1c Keep All 済（tag `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c と D1 は載せない）。コード子なし。10分 Live は Gate にしない（任意）。Q1 エイリアス／⑥／強制終了／③／Voizard は指名待ち。この親は閉じる。
+- **今の本線 = なし。** P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c と D1 は載せない）。コード子なし。10分 Live は Gate にしない（任意）。Q1 エイリアス／⑥／強制終了／③／Voizard は指名待ち。この親は閉じる。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス
   - 次候補（P1c Keep 後）: Voizard OS（出側。コードなし。ダメなら捨て）
@@ -1499,7 +1499,7 @@
 | C1 | ④定型追記（残り1分で既存 control 1回） | **Pass-with-note**（2026-09-15）。同一ブランチ。Keep All 済（`abe18f8` / `phase-c1-pass`）。5分確認=`220333` Pass。③/D1 マージ/10分 Gate は出さない。**main 未マージ** |
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | **Pass-with-note**（2026-09-16）。コードなし。耳 Pass。挿入点＝B1 の後→NVIDIA→開発者 `--mic_input_device`。Q1 エイリアス／⑥／ops_zoom 再発行は出さない。**main 未マージ** |
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | **Pass-with-note**（2026-09-16）。同一ブランチ。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 済（`6f2acae` / `phase-d2-pass`）。**main 未マージ** |
-| P1c | EN 通常（en_normal）コラボ prompt 差し替え | **Pass-with-note**（2026-09-17）。同一ブランチ。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All 実施（tag `phase-p1c-pass`）。10分 Gate にしない。**main 未マージ** |
+| P1c | EN 通常（en_normal）コラボ prompt 差し替え | **Pass-with-note**（2026-09-17）。同一ブランチ。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All 済（`2e93fa6` / `phase-p1c-pass`）。10分 Gate にしない。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権／Zoom主導権。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard PCM。10分 Gate。main FF。
 
@@ -2476,7 +2476,7 @@
 - **Pass-with-note。** 分割と SHA256 は言い切れた。10分 Live は Gate にしない
 - Fail にしない: 作業ツリーの JP `last_minute_control.txt` 汚れ（P1c 対象外。Keep に入れない）
 - 出さない: battle 同居、P1b emo 寄せ、コード、10分 Gate、main FF
-- Keep All（`configs/prompts_en/_collab_source.md` / `10` / `20` ＋ PROGRESS。tag `phase-p1c-pass`）は **親が実施**。`00`/`30` は差分なし。JP / battle / `in/*.txt`・logs は入れない。**main 未マージ**
+- Keep All（`configs/prompts_en/_collab_source.md` / `10` / `20` ＋ PROGRESS。tag `phase-p1c-pass`）は **親が実施済**（`2e93fa6`）。`00`/`30` は差分なし。JP / battle / `in/*.txt`・logs は入れない。**main 未マージ**
 - 次本線=なし。この親は閉じる。次候補＝Voizard OS（コードなし。ダメなら捨て）。10分 Live は任意（Gate にしない）
 
 ---
@@ -4351,3 +4351,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-16 | D2 Keep All 確認（`6f2acae` / `phase-d2-pass`）。main FF せず。今の本線=なし。子は出さない。次＝en_normal（指名＋添付パス待ち） |
 | 2026-09-16 | 本線=P1c（en_normal。prompt のみ。`configs/prompts_en` 00/10/20。30 空）。添付=`cat_collab_college.txt.md`。10分 Gate にしない。コード子なし。P1c 子プロンプト発行 |
 | 2026-09-17 | Phase P1c Pass-with-note。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All は親。10分 Gate にしない。次本線なし |
+| 2026-09-17 | P1c Keep All 確認（`2e93fa6` / `phase-p1c-pass`）。main FF せず。今の本線=なし。子は出さない。次候補＝Voizard OS。10分任意。この親は閉じる |
