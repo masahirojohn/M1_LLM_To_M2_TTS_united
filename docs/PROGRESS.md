@@ -1441,7 +1441,7 @@
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** D2 Keep All 済（tag `phase-d2-pass`）。⑤ OS は閉じた。C1 Keep=`abe18f8` / `phase-c1-pass`。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2 と D1 は載せない）。コード子なし。Q1 エイリアス／⑥／強制終了／③／en_normal／Voizard は指名待ち。
+- **今の本線 = なし。** D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。⑤ OS は閉じた。C1 Keep=`abe18f8` / `phase-c1-pass`。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2 と D1 は載せない）。コード子なし。Q1 エイリアス／⑥／強制終了／③／en_normal／Voizard は指名待ち。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス
   - 次候補（D2 Keep 後）: en_normal 反映（P1 同型。`--prompt_dir configs/prompts_en`。20/30 同居禁止。添付パスはユーザーが指名。10分は Gate にしない）
@@ -1497,7 +1497,7 @@
 | L7 | 221248 B 再発（enqueue / play 停止） | **Pass-with-note**（2026-09-14）。同一ブランチ。Keep All 済（`dcbb565` / `phase-l7-pass`）。L6 executor 1本は残す。5分 `135255` Pass（A/B なし・自動終了）。**main 未マージ** |
 | C1 | ④定型追記（残り1分で既存 control 1回） | **Pass-with-note**（2026-09-15）。同一ブランチ。Keep All 済（`abe18f8` / `phase-c1-pass`）。5分確認=`220333` Pass。③/D1 マージ/10分 Gate は出さない。**main 未マージ** |
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | **Pass-with-note**（2026-09-16）。コードなし。耳 Pass。挿入点＝B1 の後→NVIDIA→開発者 `--mic_input_device`。Q1 エイリアス／⑥／ops_zoom 再発行は出さない。**main 未マージ** |
-| D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | **Pass-with-note**（2026-09-16）。同一ブランチ。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 実施（tag `phase-d2-pass`）。**main 未マージ** |
+| D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | **Pass-with-note**（2026-09-16）。同一ブランチ。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 済（`6f2acae` / `phase-d2-pass`）。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権／Zoom主導権。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard PCM。10分 Gate。main FF。
 
@@ -1590,7 +1590,7 @@
 - **Pass-with-note。** `docs/ops_zoom_nb.md` のみ。ops_zoom / D1 / コード 非触
 - Fail にしない: 品質凍結の散文が NB 節のみ（Z2b コマンドにも jitter/N=2/`--no-fast_inmemory`/silence 350 はある）。NB コマンドの `$cableIn`/`$micIn` が空（焼き込み禁止どおり）
 - 出さない: Q1 エイリアス、⑥、強制終了、③、en_normal、Voizard、D1 マージ、ops_zoom 再発行、main FF
-- Keep All（commit / tag `phase-d2-pass`）は **親が実施**。子はしない。`in/*.txt`・logs・prompts 運用差分は入れない。**main 未マージ**
+- Keep All（commit / tag `phase-d2-pass`）は **親が実施済**（`6f2acae`）。子はしない。`in/*.txt`・logs・prompts 運用差分は入れない。**main 未マージ**
 - 次本線=なし。指名待ち（次候補＝en_normal。添付パスはユーザーが指名）
 
 ### 当面の非本線（今は実装させない）
@@ -4296,3 +4296,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-16 | ⑤ OS Pass-with-note。短聴取 `165851` 耳 Pass（声 `has_spoken`+ms>0 / BGM turn4 no_speech 0ms）。mic名=`マイク (NVIDIA Broadcast)`。開発者 `--mic_input_device`（zoom プロファイル未使用）。コードなし。Ctrl+C は壁時計 file 5分武装（`--turns 4` 非停止）。⑤ Fail にも強制終了にもしない。Q1 エイリアス／⑥／ops_zoom 再発行／main FF なし。今の本線=なし。指名待ち。子は出さない |
 | 2026-09-16 | 本線=D2（docs のみ。`docs/ops_zoom_nb.md`。ops_zoom 非触）。⑤は閉じた。残件は申し送り箇条書き。コード子なし。D2 子プロンプト発行 |
 | 2026-09-16 | Phase D2 Pass-with-note。`docs/ops_zoom_nb.md` のみ。Z2b / Zoom+NB 分離。ops_zoom 非触。Keep All は親。次本線なし。en_normal は指名＋添付パス待ち |
+| 2026-09-16 | D2 Keep All 確認（`6f2acae` / `phase-d2-pass`）。main FF せず。今の本線=なし。子は出さない。次＝en_normal（指名＋添付パス待ち） |
