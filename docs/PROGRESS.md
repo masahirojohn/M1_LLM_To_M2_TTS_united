@@ -1444,7 +1444,7 @@
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = X1c（2本目）。** 本線は3本に固定（覆すな）: **D3** 壁時計運用メモ（Keep 済）→ **X1c** Live 既定 blink 5000→3000 → **Voizard OS**（出側。ダメなら捨て）。今出す子は X1c だけ。Voizard / 20差し替えは今出すな。D3 Keep All 済（tag `phase-d3-pass`）。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c と D1 は載せない）。10分 Live は Gate にしない（任意）。
+- **今の本線 = X1c（2本目）。** 本線は3本に固定（覆すな）: **D3** 壁時計運用メモ（Keep 済）→ **X1c** Live 既定 blink 5000→3000 → **Voizard OS**（出側。ダメなら捨て）。今出す子は X1c だけ。Voizard / 20差し替えは今出すな。D3 Keep All 済（`1a99061` / `phase-d3-pass`）。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c と D1 は載せない）。10分 Live は Gate にしない（任意）。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
   - 順（覆すな）: 1=D3 docs（Keep 済）→ 2=X1c（今）→ 3=Voizard（X1c Keep 後）
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス
@@ -1503,7 +1503,7 @@
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | **Pass-with-note**（2026-09-16）。コードなし。耳 Pass。挿入点＝B1 の後→NVIDIA→開発者 `--mic_input_device`。Q1 エイリアス／⑥／ops_zoom 再発行は出さない。**main 未マージ** |
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | **Pass-with-note**（2026-09-16）。同一ブランチ。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 済（`6f2acae` / `phase-d2-pass`）。**main 未マージ** |
 | P1c | EN 通常（en_normal）コラボ prompt 差し替え | **Pass-with-note**（2026-09-17）。同一ブランチ。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All 済（`2e93fa6` / `phase-p1c-pass`）。10分 Gate にしない。**main 未マージ** |
-| D3 | 壁時計運用メモ（ops_zoom_nb #壁時計のみ） | **Pass-with-note**（2026-09-17）。同一ブランチ。`docs/ops_zoom_nb.md` #壁時計のみ。ops_zoom 非触。コードなし。Keep All 済（tag `phase-d3-pass`）。**main 未マージ** |
+| D3 | 壁時計運用メモ（ops_zoom_nb #壁時計のみ） | **Pass-with-note**（2026-09-17）。同一ブランチ。`docs/ops_zoom_nb.md` #壁時計のみ。ops_zoom 非触。コードなし。Keep All 済（`1a99061` / `phase-d3-pass`）。**main 未マージ** |
 | X1c | Live 既定 blink 5000→3000 | **in_progress**（2026-09-17）。同一ブランチ。コード最小。9_1/9_2 は 3000 のまま。分岐残す。M3 生成パスの 5000 は今変えない。F1 / B 再開するな。**main 載せない** |
 | Voizard | 出側 OS（player→Voizard→CABLE Input） | **定義のみ**（X1c Keep 後。コードなし。ダメなら捨て）。NB / Banana / Zoom Mic を混ぜるな |
 
@@ -1646,7 +1646,7 @@
 - **Pass-with-note。** 既存事実の運用メモ。新仕様ではない。ops_zoom / コード 非触
 - Fail にしない: 作業ツリーの JP `last_minute_control.txt` / `in/*.txt` 汚れ（D3 対象外。Keep に入れない）
 - 出さない: 強制終了、Q1 エイリアス、番号焼き、ops_zoom 再発行、③、20 改稿、main FF
-- Keep All（`docs/ops_zoom_nb.md` ＋ PROGRESS。tag `phase-d3-pass`）は **親が実施**。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
+- Keep All（`docs/ops_zoom_nb.md` ＋ PROGRESS。tag `phase-d3-pass`）は **親が実施済**（`1a99061`）。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
 - 次本線=**X1c**（Live 既定 blink 5000→3000）
 
 ### Phase X1c: Live 既定 blink 5000→3000
@@ -4454,4 +4454,5 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-17 | P1c Keep All 確認（`2e93fa6` / `phase-p1c-pass`）。main FF せず。今の本線=なし。子は出さない。次候補＝Voizard OS。10分任意。この親は閉じる |
 | 2026-09-17 | 新親。本線を3本固定: D3 壁時計運用メモ → X1c blink 既定 5s→3s → Voizard OS。今の子=D3 のみ。X1c/Voizard/20差し替えは出さない。main FF せず。D3 子プロンプト発行 |
 | 2026-09-17 | Phase D3 Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触。コードなし。Keep All は親。次=X1c |
+| 2026-09-17 | D3 Keep All 確認（`1a99061` / `phase-d3-pass`）。main FF せず。次本線=X1c |
 | 2026-09-17 | 本線=X1c（Live 既定 blink 5000→3000。分岐残す。M3 生成パスは今変えない）。同一ブランチ。main FF せず。Voizard/20 は出さない。X1c 子プロンプト発行 |
