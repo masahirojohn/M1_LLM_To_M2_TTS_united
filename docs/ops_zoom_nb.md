@@ -324,4 +324,21 @@ pose / bg / m35 は JP 絶対パスのまま。`if language` は書かない。
 
 # 壁時計
 
-`in/battle_wall_clock_live.txt` が残ると `--turns` は無効。
+運用メモ。上の Z2b / Zoom+NB 本文（配線・起動順・コマンド）とは別軸。新仕様ではない。
+
+`in/battle_wall_clock_live.txt` が残ると `--turns` は無効。今は `minutes=5` で武装しうる。
+
+4ターンで切るなら、起動前にそのファイルを空にするか消す。運用ファイル。git に入れるな。
+
+5/10 分を付ける:
+
+- 管理画面「バトル尺を反映」
+- または `--battle_wall_clock_min` 5|10
+
+管理画面はマストではない。CLI でも足りる。
+
+優先（既存）: override 秒 > CLI 5|10 > ファイル > オフ
+
+`--battle_wall_clock_override_s` は開発者のみ。第三者 UI に出すな。3分は出さない。第三者 UI は 5/10 分だけ。
+
+壁時計と `prompt_dir`（en_normal / en_battle）と Zoom/NB 配線は別軸。混ぜるな。

@@ -1413,6 +1413,7 @@
 | （後続可） | スミス増殖加速（順次表示・delay短縮） | — | 管理画面側のみ。session_loop sleep 禁止 |
 | X1 | blink 頻度（emo_id 分岐・M3生成） | `pass` | 2026-08-15（Pass-with-defer→X1b Live） |
 | X1b | Live expression に blink 挿入配線 | `pass` | 2026-08-15 |
+| X1c | Live 既定 blink 5000→3000 | `in_progress` | —（D3 Keep 後。コード最小。9_1/9_2=3000 のまま。F1/B 再開するな） |
 | F1 | M0 FG 黒縁除去（unpremultiply 試行） | `pass` | 2026-08-15（Fail→Revert。blit Keep） |
 | F1s | 現行スプライトで合成主観（黒縁まだ問題か） | `pass` | 2026-08-16（**A**＝目立たない→F1クローズ） |
 | （任意後日） | きれいスプライト資産更新 | — | 必須ではない。差替時は位置・25fps・4ch 短確認。**JP 本線に混ぜない** |
@@ -1438,15 +1439,17 @@
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | `pass` | 2026-09-16（Pass-with-note。コードなし。耳 Pass。Q1 エイリアスは出さない） |
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | `pass` | 2026-09-16（Pass-with-note。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 実施） |
 | P1c | EN 通常（en_normal）コラボ prompt 差し替え | `pass` | 2026-09-17（Pass-with-note。prompt のみ。SHA256 一致。30 空。Keep All 実施。10分 Gate にしない） |
+| D3 | 壁時計運用メモ（ops_zoom_nb #壁時計） | `pass` | 2026-09-17（Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触。Keep All 実施） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c と D1 は載せない）。コード子なし。10分 Live は Gate にしない（任意）。Q1 エイリアス／⑥／強制終了／③／Voizard は指名待ち。この親は閉じる。
+- **今の本線 = X1c（2本目）。** 本線は3本に固定（覆すな）: **D3** 壁時計運用メモ（Keep 済）→ **X1c** Live 既定 blink 5000→3000 → **Voizard OS**（出側。ダメなら捨て）。今出す子は X1c だけ。Voizard / 20差し替えは今出すな。D3 Keep All 済（tag `phase-d3-pass`）。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c と D1 は載せない）。10分 Live は Gate にしない（任意）。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
+  - 順（覆すな）: 1=D3 docs（Keep 済）→ 2=X1c（今）→ 3=Voizard（X1c Keep 後）
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス
-  - 次候補（P1c Keep 後）: Voizard OS（出側。コードなし。ダメなら捨て）
-  - 残し: ペースダウン新実装はしない。既存「通常会話へ戻す」は control 1回。prompt_dir ホットスワップではない。効き確認は任意主観
+  - 記録のみ（Phase にするな）: en_normal の until interrupted は `prompts_en` の 20 だけ（P1c §5 と矛盾。今やらない）。「通常会話へ戻す」は主導権中ゲートではない（control＋mic_gate=open。prompt_dir 不変）
+  - 残し: ペースダウン新実装はしない。既存「通常会話へ戻す」は control 1回。prompt_dir ホットスワップではない
   - 10分 Live は Keep 後 tip の任意。今の子に入れない
 - OS5 Keep: 挿入点＝Zoom Speaker→VAIO→Banana B1→NVIDIA Broadcast→開発者 `--mic_input_device`。出＝CABLE Input。Zoom Mic＝CABLE Output。`--audio_route_profile zoom` の入名前は今も `Voicemeeter Out B1`。番号はメモリのみ（165851 の 11/25 は一例。焼くな）。耳正本=`sess_os5_en_subj_20260916_165851`
 - C1 Keep: 発火は既存 W1hf `_timer` が同じ `stop_thread.wait` で先に `duration_s-60`（5分なら 240s）へ `[last_minute]`、その後 `[flag]`。書き先は既存 `battle_control_live.txt` に `{"type":"control","text":...}` を1回。interrupt 非触。定型=`last_minute_control.txt`（prompt_dir 横。`if language` なし）。admin は置き場だけ。override 60s 未満は last_minute skip。主証拠は `phase_c1_last_minute_selfcheck.py`（5分 Live ではない）
@@ -1500,8 +1503,11 @@
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | **Pass-with-note**（2026-09-16）。コードなし。耳 Pass。挿入点＝B1 の後→NVIDIA→開発者 `--mic_input_device`。Q1 エイリアス／⑥／ops_zoom 再発行は出さない。**main 未マージ** |
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | **Pass-with-note**（2026-09-16）。同一ブランチ。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 済（`6f2acae` / `phase-d2-pass`）。**main 未マージ** |
 | P1c | EN 通常（en_normal）コラボ prompt 差し替え | **Pass-with-note**（2026-09-17）。同一ブランチ。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All 済（`2e93fa6` / `phase-p1c-pass`）。10分 Gate にしない。**main 未マージ** |
+| D3 | 壁時計運用メモ（ops_zoom_nb #壁時計のみ） | **Pass-with-note**（2026-09-17）。同一ブランチ。`docs/ops_zoom_nb.md` #壁時計のみ。ops_zoom 非触。コードなし。Keep All 済（tag `phase-d3-pass`）。**main 未マージ** |
+| X1c | Live 既定 blink 5000→3000 | **in_progress**（2026-09-17）。同一ブランチ。コード最小。9_1/9_2 は 3000 のまま。分岐残す。M3 生成パスの 5000 は今変えない。F1 / B 再開するな。**main 載せない** |
+| Voizard | 出側 OS（player→Voizard→CABLE Input） | **定義のみ**（X1c Keep 後。コードなし。ダメなら捨て）。NB / Banana / Zoom Mic を混ぜるな |
 
-出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権／Zoom主導権。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard PCM。10分 Gate。main FF。
+出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom で使うこと。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard を今の子にすること。20 改稿。10分 Gate。main FF。
 
 ### OBS 音声ルーティング（親定義・子へ固定）
 
@@ -1593,7 +1599,100 @@
 - Fail にしない: 品質凍結の散文が NB 節のみ（Z2b コマンドにも jitter/N=2/`--no-fast_inmemory`/silence 350 はある）。NB コマンドの `$cableIn`/`$micIn` が空（焼き込み禁止どおり）
 - 出さない: Q1 エイリアス、⑥、強制終了、③、en_normal、Voizard、D1 マージ、ops_zoom 再発行、main FF
 - Keep All（commit / tag `phase-d2-pass`）は **親が実施済**（`6f2acae`）。子はしない。`in/*.txt`・logs・prompts 運用差分は入れない。**main 未マージ**
-- 次本線=なし。指名待ち（次候補＝en_normal。添付パスはユーザーが指名）
+- 次本線=なし。指名待ち（次候補＝en_normal。添付パスはユーザーが指名） → **D3**（2026-09-17 着手。壁時計運用メモ）
+
+### Phase D3: 壁時計運用メモ（ops_zoom_nb #壁時計）
+
+**目的:** `docs/ops_zoom_nb.md` の「# 壁時計」だけを厚くする。既存事実の運用メモ。新仕様にしない。`docs/ops_zoom_third_party.md` は触るな。コードなし。
+
+**作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチ禁止。D1 は載せるな。main FF するな。
+
+**確定事実（覆すな。要約して新仕様にするな）:**
+- `in/battle_wall_clock_live.txt` が残ると `--turns` は無効（今は `minutes=5` で武装しうる）
+- 4ターンで切るなら起動前にそのファイルを空にするか消す。git に入れるな
+- 5/10 は管理画面「バトル尺を反映」または `--battle_wall_clock_min` 5|10。管理画面はマストではない
+- 優先: override 秒 > CLI 5|10 > ファイル > オフ
+- `--battle_wall_clock_override_s` は開発者のみ。第三者 UI に出すな。3分は出さない
+- 壁時計と `prompt_dir`（en_normal / en_battle）と Zoom/NB 配線は別軸
+- W1 Keep: 第三者 UI は 5/10 分だけ。短尺 override は開発者のみ。運用ファイルは git に入れない
+- D2 Keep: 壁時計ファイルが残ると `--turns` 無効、の1行は既にある。厚くするだけ。Z2b / Zoom+NB 本文は触るな
+
+**スコープ（子）:**
+1. `docs/ops_zoom_nb.md` の「# 壁時計」だけを厚くする
+2. 上の事実を運用メモとして書く（新フラグ・新優先順位を発明するな）
+3. 親向けサマリーのみ
+
+**スコープ外（D3 禁止）:**
+- `docs/ops_zoom_third_party.md` の編集・再発行
+- Python / session_loop / Q1 エイリアス / 番号焼き
+- 強制終了 Phase、blink（X1c）、Voizard、③、20 改稿
+- D1 マージ、10分 Gate、main FF
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
+- `in/*.txt`・logs を git に入れるな
+
+**Pass 基準:**
+- [x] 「# 壁時計」だけが厚い。Z2b / Zoom+NB 本文に新規仕様を足していない
+- [x] ops_zoom 差分なし。コード差分なし
+- [x] ファイル残置で `--turns` 無効、4t なら空/削除、5/10 の付け方、優先順位、override は開発者のみ、3分なし、別軸、が書いてある
+- [x] 強制終了手順を書いていない
+- [x] 親向けサマリーのみ
+
+**子報告要約（2026-09-17）:**
+- `docs/ops_zoom_nb.md` 末尾「# 壁時計」のみ（+18/−1）
+- ファイル残置で `--turns` 無効（`minutes=5` 武装しうる）／4t なら空または削除（git に入れるな）／5/10 は管理画面または CLI／管理画面マストではない／優先 override>CLI>file>off／override は開発者のみ・3分なし／別軸
+- ops_zoom / Python / session_loop / Z2b・Zoom+NB 本文 非触。強制終了手順なし
+
+**親判定（2026-09-17）:**
+- **Pass-with-note。** 既存事実の運用メモ。新仕様ではない。ops_zoom / コード 非触
+- Fail にしない: 作業ツリーの JP `last_minute_control.txt` / `in/*.txt` 汚れ（D3 対象外。Keep に入れない）
+- 出さない: 強制終了、Q1 エイリアス、番号焼き、ops_zoom 再発行、③、20 改稿、main FF
+- Keep All（`docs/ops_zoom_nb.md` ＋ PROGRESS。tag `phase-d3-pass`）は **親が実施**。子はしない。`in/*.txt`・logs は入れない。**main 未マージ**
+- 次本線=**X1c**（Live 既定 blink 5000→3000）
+
+### Phase X1c: Live 既定 blink 5000→3000
+
+**目的:** Live 既定 blink 間隔を 5000→3000。`9_1`/`9_2` は 3000 のまま。分岐は残す。主観試験。コード最小。
+
+**作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチ禁止。D1 は載せるな。main FF するな。
+
+**確定事実（覆すな）:**
+- X1/X1b Keep: `9_1`/`9_2`=3000、それ以外=5000。Live 到達点=`scripts/live_runtime/run_mic_input_obs_realtime_step1.py` の `_insert_live_auto_blinks`
+- 既定定数は `_DEFAULT_BLINK_INTERVAL_MS = 5000`。sleepy は `_SLEEPY_BLINK_INTERVAL_MS = 3000`（`9_1`/`9_2`）
+- X1c: 既定 5000→3000。sleepy 3000 のまま。**値が同じでも分岐を潰すな**
+- グリッド二重ヒット禁止（既定と sleepy が同値でも blink を二重に入れるな）
+- 図A / 口形 / N=2 / ジッタ / M0 非触
+- M3 生成パス（JP/EN `build_session_expression_timeline_from_chunks.py` の `DEFAULT_BLINK_INTERVAL_MS=5000`）は **この子で変えるな**。揃えるかは親が Keep 時に決める
+- F1 / B 再開するな
+
+**スコープ（子）:**
+1. Live 既定 `_DEFAULT_BLINK_INTERVAL_MS` を 5000→3000
+2. `9_1`/`9_2` 分岐は残す。同値でも潰さない。グリッド二重ヒットなし
+3. 主観: 待機で既定が約 3s 間隔。sleepy は従来どおり約 3s。異常な増減なし
+4. 親向けサマリーのみ
+
+**スコープ外（X1c 禁止）:**
+- M3 生成パスの 5000、F1、B、N↑、ジッタ延長、M0、session_loop 改変
+- Voizard、20 改稿、ops_zoom、強制終了、③
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
+- `in/*.txt`・logs を git に入れるな
+
+**Pass 基準:**
+- [ ] Live 既定 interval=3000。`9_1`/`9_2`=3000。分岐残
+- [ ] グリッド二重ヒットなし
+- [ ] 図A / 口形 / N / ジッタ / M0 / M3 生成パス 非触
+- [ ] 主観: 既定が約 3s。sleepy 退行なし
+- [ ] 親向けサマリーのみ。M3 5000 は未変更と明記
+
+**親判定:** 未（子サマリー待ち）
+
+### 3本目定義のみ（今の子にしない。X1c Keep 後）
+
+**Voizard OS:** 出側。player→Voizard→CABLE Input。コードなし。ダメなら捨て。NB / Banana / Zoom Mic を混ぜるな。今は Phase 着手しない。
+
+### 記録のみ（Phase にするな）
+
+- en_normal で until interrupted にするなら `prompts_en` の 20 だけ（30 空のまま。10/00 非触。再起動）。P1c の §5 と矛盾するので今やらない。
+- 「通常会話へ戻す」は主導権中ゲートではない。いつでも control＋`mic_gate=open`。`prompt_dir` は変わらない。いちばん効くのは主導権奪取のあと。OPEN は unmute して主導権維持。Zoom では主導権 mute+interrupt を使うな。
 
 ### 当面の非本線（今は実装させない）
 
@@ -3450,6 +3549,7 @@
 | Z2b | Voicemeeter Banana 導入＋JP スマホ確認 | `pass` | 2026-08-22 |
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | `pass` | 2026-09-16（Pass-with-note。コードなし。耳 Pass） |
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | `pass` | 2026-09-16（Pass-with-note。`docs/ops_zoom_nb.md`。ops_zoom 非触） |
+| D3 | 壁時計運用メモ（ops_zoom_nb #壁時計） | `pass` | 2026-09-17（Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触） |
 | （backlog） | EN-DB1 knn GT 穴（id6=0 / id4=1） | — | Hold の前提ではない。DB 再作成時 |
 | （backlog） | angry `leftdown` / `rightup` 欠 | — | 資産追加時は `_` なし。今は捏造しない |
 | （backlog） | EN 顔上下動時 BGV↔M0 ズレ | — | B 残差の EN 再発。EN-DUR2 T6 / Z1 でも観察。今は再開しない |
@@ -4352,3 +4452,6 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-16 | 本線=P1c（en_normal。prompt のみ。`configs/prompts_en` 00/10/20。30 空）。添付=`cat_collab_college.txt.md`。10分 Gate にしない。コード子なし。P1c 子プロンプト発行 |
 | 2026-09-17 | Phase P1c Pass-with-note。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All は親。10分 Gate にしない。次本線なし |
 | 2026-09-17 | P1c Keep All 確認（`2e93fa6` / `phase-p1c-pass`）。main FF せず。今の本線=なし。子は出さない。次候補＝Voizard OS。10分任意。この親は閉じる |
+| 2026-09-17 | 新親。本線を3本固定: D3 壁時計運用メモ → X1c blink 既定 5s→3s → Voizard OS。今の子=D3 のみ。X1c/Voizard/20差し替えは出さない。main FF せず。D3 子プロンプト発行 |
+| 2026-09-17 | Phase D3 Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触。コードなし。Keep All は親。次=X1c |
+| 2026-09-17 | 本線=X1c（Live 既定 blink 5000→3000。分岐残す。M3 生成パスは今変えない）。同一ブランチ。main FF せず。Voizard/20 は出さない。X1c 子プロンプト発行 |
