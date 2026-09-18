@@ -1413,7 +1413,7 @@
 | （後続可） | スミス増殖加速（順次表示・delay短縮） | — | 管理画面側のみ。session_loop sleep 禁止 |
 | X1 | blink 頻度（emo_id 分岐・M3生成） | `pass` | 2026-08-15（Pass-with-defer→X1b Live） |
 | X1b | Live expression に blink 挿入配線 | `pass` | 2026-08-15 |
-| X1c | Live 既定 blink 5000→3000 | `in_progress` | —（D3 Keep 後。コード最小。9_1/9_2=3000 のまま。F1/B 再開するな） |
+| X1c | Live 既定 blink 5000→3000 | `pass` | 2026-09-18（Pass-with-note。3s 採用。M3 5000 defer。Keep All 実施） |
 | F1 | M0 FG 黒縁除去（unpremultiply 試行） | `pass` | 2026-08-15（Fail→Revert。blit Keep） |
 | F1s | 現行スプライトで合成主観（黒縁まだ問題か） | `pass` | 2026-08-16（**A**＝目立たない→F1クローズ） |
 | （任意後日） | きれいスプライト資産更新 | — | 必須ではない。差替時は位置・25fps・4ch 短確認。**JP 本線に混ぜない** |
@@ -1440,17 +1440,19 @@
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | `pass` | 2026-09-16（Pass-with-note。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 実施） |
 | P1c | EN 通常（en_normal）コラボ prompt 差し替え | `pass` | 2026-09-17（Pass-with-note。prompt のみ。SHA256 一致。30 空。Keep All 実施。10分 Gate にしない） |
 | D3 | 壁時計運用メモ（ops_zoom_nb #壁時計） | `pass` | 2026-09-17（Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触。Keep All 実施） |
+| X1c | Live 既定 blink 5000→3000 | `pass` | 2026-09-18（Pass-with-note。3s 採用。正本=`135020`。M3 5000 defer。Keep All 実施） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = X1c（2本目）。** 本線は3本に固定（覆すな）: **D3** 壁時計運用メモ（Keep 済）→ **X1c** Live 既定 blink 5000→3000 → **Voizard OS**（出側。ダメなら捨て）。今出す子は X1c だけ。Voizard / 20差し替えは今出すな。D3 Keep All 済（`1a99061` / `phase-d3-pass`）。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c と D1 は載せない）。10分 Live は Gate にしない（任意）。
+- **今の本線 = なし。** X1c Keep All 済（tag `phase-x1c-pass`）。3s 採用。M3 生成パス 5000 は defer。D3 Keep All 済（`1a99061` / `phase-d3-pass`）は直さない。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c と D1 は載せない）。次候補＝Voizard OS（出側。コードなし。ダメなら捨て。指名待ち）。この通で子は出さない。10分 Live は Gate にしない（任意）。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
-  - 順（覆すな）: 1=D3 docs（Keep 済）→ 2=X1c（今）→ 3=Voizard（X1c Keep 後）
-  - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス
+  - 順（覆すな）: 1=D3 docs（Keep 済）→ 2=X1c（Keep 済。3s 採用）→ 3=Voizard（指名待ち。この通で出さない）
+  - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス／M3 生成パス blink 5000 揃え
   - 記録のみ（Phase にするな）: en_normal の until interrupted は `prompts_en` の 20 だけ（P1c §5 と矛盾。今やらない）。「通常会話へ戻す」は主導権中ゲートではない（control＋mic_gate=open。prompt_dir 不変）
   - 残し: ペースダウン新実装はしない。既存「通常会話へ戻す」は control 1回。prompt_dir ホットスワップではない
   - 10分 Live は Keep 後 tip の任意。今の子に入れない
+- X1c Keep: Live `_DEFAULT_BLINK_INTERVAL_MS` 5000→3000。`9_1`/`9_2` は 3000 のまま。分岐残。グリッドは `dict.fromkeys` で二重ヒットなし。挿入は X1b の再生 `audio_ms` 3s 格子（誰の発話かは見ていない。待機・相手ターンでも格子に乗れば入る）。正本=`sess_os5_en_subj_20260918_135020`。`134154` は Fail にしない。M3 生成パス 5000 は defer。**main 未マージ**
 - OS5 Keep: 挿入点＝Zoom Speaker→VAIO→Banana B1→NVIDIA Broadcast→開発者 `--mic_input_device`。出＝CABLE Input。Zoom Mic＝CABLE Output。`--audio_route_profile zoom` の入名前は今も `Voicemeeter Out B1`。番号はメモリのみ（165851 の 11/25 は一例。焼くな）。耳正本=`sess_os5_en_subj_20260916_165851`
 - C1 Keep: 発火は既存 W1hf `_timer` が同じ `stop_thread.wait` で先に `duration_s-60`（5分なら 240s）へ `[last_minute]`、その後 `[flag]`。書き先は既存 `battle_control_live.txt` に `{"type":"control","text":...}` を1回。interrupt 非触。定型=`last_minute_control.txt`（prompt_dir 横。`if language` なし）。admin は置き場だけ。override 60s 未満は last_minute skip。主証拠は `phase_c1_last_minute_selfcheck.py`（5分 Live ではない）
 - L7 Keep: t38 は chunk26 で `enqueue_done`/play 切れ（最後 play `player_local_ms=170785.125`）。chunk27 は `m0_done`+png 済みで dispatcher に入り（`order_wait_ms=0.1`）`enqueue_ms=12027.2` だが `enqueue_done` なし。専用 1本が `_send_audio_chunk` の ACK `readline` 待ちで占有。その後 `m0_done` は chunk_idx=133 まで。**L4 `cond.wait` 残ではない**（catchup 0 / already_m0_done）。default `to_thread` でもない。1本で足りる。修正＝到着順 enqueue の player 送信は stdin write のみ、stdout ACK は pump スレッド。`max_workers=1` 据え置き。主証拠は 221248 同型 ACK HOL（L6 selfcheck / burst 40 ではない）
@@ -1504,10 +1506,10 @@
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | **Pass-with-note**（2026-09-16）。同一ブランチ。`docs/ops_zoom_nb.md` のみ。ops_zoom 非触。Keep All 済（`6f2acae` / `phase-d2-pass`）。**main 未マージ** |
 | P1c | EN 通常（en_normal）コラボ prompt 差し替え | **Pass-with-note**（2026-09-17）。同一ブランチ。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All 済（`2e93fa6` / `phase-p1c-pass`）。10分 Gate にしない。**main 未マージ** |
 | D3 | 壁時計運用メモ（ops_zoom_nb #壁時計のみ） | **Pass-with-note**（2026-09-17）。同一ブランチ。`docs/ops_zoom_nb.md` #壁時計のみ。ops_zoom 非触。コードなし。Keep All 済（`1a99061` / `phase-d3-pass`）。**main 未マージ** |
-| X1c | Live 既定 blink 5000→3000 | **in_progress**（2026-09-17）。同一ブランチ。コード最小。9_1/9_2 は 3000 のまま。分岐残す。M3 生成パスの 5000 は今変えない。F1 / B 再開するな。**main 載せない** |
-| Voizard | 出側 OS（player→Voizard→CABLE Input） | **定義のみ**（X1c Keep 後。コードなし。ダメなら捨て）。NB / Banana / Zoom Mic を混ぜるな |
+| X1c | Live 既定 blink 5000→3000 | **Pass-with-note**（2026-09-18）。同一ブランチ。3s 採用。正本=`sess_os5_en_subj_20260918_135020`。`134154` は Fail にしない。M3 生成パス 5000 は defer。Keep All 済（tag `phase-x1c-pass`）。**main 未マージ** |
+| Voizard | 出側 OS（player→Voizard→CABLE Input） | **定義のみ**（指名待ち。コードなし。ダメなら捨て）。NB / Banana / Zoom Mic を混ぜるな。この通で出さない |
 
-出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom で使うこと。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard を今の子にすること。20 改稿。10分 Gate。main FF。
+出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom で使うこと。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard をこの通で出すこと。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。
 
 ### OBS 音声ルーティング（親定義・子へ固定）
 
@@ -1651,24 +1653,24 @@
 
 ### Phase X1c: Live 既定 blink 5000→3000
 
-**目的:** Live 既定 blink 間隔を 5000→3000。`9_1`/`9_2` は 3000 のまま。分岐は残す。主観試験。コード最小。
+**目的:** Live 既定 blink 間隔を 5000→3000。`9_1`/`9_2` は 3000 のまま。分岐は残す。コード最小。3s vs 5s はユーザー主観（3s 採用）。
 
 **作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチ禁止。D1 は載せるな。main FF するな。
 
 **確定事実（覆すな）:**
 - X1/X1b Keep: `9_1`/`9_2`=3000、それ以外=5000。Live 到達点=`scripts/live_runtime/run_mic_input_obs_realtime_step1.py` の `_insert_live_auto_blinks`
-- 既定定数は `_DEFAULT_BLINK_INTERVAL_MS = 5000`。sleepy は `_SLEEPY_BLINK_INTERVAL_MS = 3000`（`9_1`/`9_2`）
-- X1c: 既定 5000→3000。sleepy 3000 のまま。**値が同じでも分岐を潰すな**
-- グリッド二重ヒット禁止（既定と sleepy が同値でも blink を二重に入れるな）
+- X1c Keep: 既定 `_DEFAULT_BLINK_INTERVAL_MS` 5000→3000。sleepy `_SLEEPY_BLINK_INTERVAL_MS` 3000 のまま。**値が同じでも分岐を潰すな**
+- グリッド二重ヒット禁止（既定と sleepy が同値でも blink を二重に入れるな）。実装=`dict.fromkeys`＋break
+- 挿入は X1b の再生 `audio_ms` 3s 格子。誰の発話かは見ていない。待機・相手ターンでも格子に乗れば入る
 - 図A / 口形 / N=2 / ジッタ / M0 非触
-- M3 生成パス（JP/EN `build_session_expression_timeline_from_chunks.py` の `DEFAULT_BLINK_INTERVAL_MS=5000`）は **この子で変えるな**。揃えるかは親が Keep 時に決める
+- M3 生成パス（JP/EN `build_session_expression_timeline_from_chunks.py` の `DEFAULT_BLINK_INTERVAL_MS=5000`）は **今揃えない**（Live Keep と別）
 - F1 / B 再開するな
+- 5s に戻すな
 
 **スコープ（子）:**
 1. Live 既定 `_DEFAULT_BLINK_INTERVAL_MS` を 5000→3000
 2. `9_1`/`9_2` 分岐は残す。同値でも潰さない。グリッド二重ヒットなし
-3. 主観: 待機で既定が約 3s 間隔。sleepy は従来どおり約 3s。異常な増減なし
-4. 親向けサマリーのみ
+3. 親向けサマリーのみ
 
 **スコープ外（X1c 禁止）:**
 - M3 生成パスの 5000、F1、B、N↑、ジッタ延長、M0、session_loop 改変
@@ -1676,16 +1678,28 @@
 - `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
 - `in/*.txt`・logs を git に入れるな
 
-**Pass 基準:**
-- [ ] Live 既定 interval=3000。`9_1`/`9_2`=3000。分岐残
-- [ ] グリッド二重ヒットなし
-- [ ] 図A / 口形 / N / ジッタ / M0 / M3 生成パス 非触
-- [ ] 主観: 既定が約 3s。sleepy 退行なし
-- [ ] 親向けサマリーのみ。M3 5000 は未変更と明記
+**Pass 基準（コード試験。主観 Gate ではない。Keep はユーザー判定後）:**
+- [x] Live 既定 interval=3000。`9_1`/`9_2`=3000。分岐残
+- [x] グリッド二重ヒットなし
+- [x] 図A / 口形 / N / ジッタ / M0 / M3 生成パス 非触
+- [x] 親向けサマリーのみ。M3 5000 は未変更と明記
+- [x] ユーザーが「3s 採用」（2026-09-18）
 
-**親判定:** 未（子サマリー待ち）
+**子報告要約（2026-09-18）:**
+- `scripts/live_runtime/run_mic_input_obs_realtime_step1.py` のみ。`_DEFAULT_BLINK_INTERVAL_MS` 5000→3000。`_SLEEPY_BLINK_INTERVAL_MS` 3000 のまま。分岐残。`dict.fromkeys`＋break で二重ヒットなし
+- M3 生成パス `DEFAULT_BLINK_INTERVAL_MS=5000` 未変更。図A / 口形 / N / ジッタ / M0 / session_loop 非触
+- 正本主観 `sess_os5_en_subj_20260918_135020`（壁時計 off。T1/T2=3000+6000、T3=3000、T4なし。主観で数回確認）。`134154` は主観見えず（ログは `interval_ms=3000` が14回。壁時計 `minutes=5` で `--turns` 無効＋talkover）
 
-### 3本目定義のみ（今の子にしない。X1c Keep 後）
+**親判定（2026-09-18）:**
+- **Pass-with-note。** 3s 採用。5s に戻すな
+- 理想とやや違うが、待機中・相手ターン中も再生 `audio_ms` が 3s 格子なら入るのは採用（X1b どおり。誰の発話かは見ていない）
+- Fail にしない: `134154`（主観見えず。壁時計残置＋talkover）
+- M3 JP/EN の `DEFAULT_BLINK_INTERVAL_MS=5000` は今揃えない（Live Keep と別。この通で M3 子を出すな）
+- 出さない: Voizard、20 改稿、③、main FF
+- Keep All（`scripts/live_runtime/run_mic_input_obs_realtime_step1.py` ＋ PROGRESS。tag `phase-x1c-pass`）は **親が実施**。子はしない。`in/*.txt`・logs・JP last_minute・M3 リポは入れない。**main 未マージ**
+- 次本線=なし。次候補＝Voizard OS（指名待ち。この通で出さない）
+
+### 3本目定義のみ（今の子にしない。指名待ち）
 
 **Voizard OS:** 出側。player→Voizard→CABLE Input。コードなし。ダメなら捨て。NB / Banana / Zoom Mic を混ぜるな。今は Phase 着手しない。
 
@@ -3550,6 +3564,7 @@
 | OS5 | ⑤相手 BGM を mic に入れない（NVIDIA OS） | `pass` | 2026-09-16（Pass-with-note。コードなし。耳 Pass） |
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | `pass` | 2026-09-16（Pass-with-note。`docs/ops_zoom_nb.md`。ops_zoom 非触） |
 | D3 | 壁時計運用メモ（ops_zoom_nb #壁時計） | `pass` | 2026-09-17（Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触） |
+| X1c | Live 既定 blink 5000→3000 | `pass` | 2026-09-18（Pass-with-note。3s 採用。M3 5000 defer） |
 | （backlog） | EN-DB1 knn GT 穴（id6=0 / id4=1） | — | Hold の前提ではない。DB 再作成時 |
 | （backlog） | angry `leftdown` / `rightup` 欠 | — | 資産追加時は `_` なし。今は捏造しない |
 | （backlog） | EN 顔上下動時 BGV↔M0 ズレ | — | B 残差の EN 再発。EN-DUR2 T6 / Z1 でも観察。今は再開しない |
@@ -4456,3 +4471,5 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-17 | Phase D3 Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触。コードなし。Keep All は親。次=X1c |
 | 2026-09-17 | D3 Keep All 確認（`1a99061` / `phase-d3-pass`）。main FF せず。次本線=X1c |
 | 2026-09-17 | 本線=X1c（Live 既定 blink 5000→3000。分岐残す。M3 生成パスは今変えない）。同一ブランチ。main FF せず。Voizard/20 は出さない。X1c 子プロンプト発行 |
+| 2026-09-17 | X1c 訂正。試験中。Keep 待ちではない。子 Live 主観は Gate にしない。Pass から主観約3s を外す。Keep All / tag / Pass 確定はユーザーが「3s 採用」と言うまで禁止。5s のままなら 5000 に戻して Keep しない。D3 Keep（`1a99061` / `phase-d3-pass`）は直さない。新しい本線子は出さない。訂正のみ |
+| 2026-09-18 | Phase X1c Pass-with-note。3s 採用。正本=`135020`。`134154` は Fail にしない。M3 5000 defer。Keep All は親。今の本線=なし。次候補＝Voizard OS（指名待ち）。この通で子は出さない |

@@ -944,7 +944,7 @@ def _inline_emo_id_to_expression(emo_id: str | None) -> str:
 # so blinks are selected by absolute playback time (not +interval inside a chunk).
 _SLEEPY_EMO_IDS = frozenset({"9_1", "9_2"})
 _SLEEPY_BLINK_INTERVAL_MS = 3000
-_DEFAULT_BLINK_INTERVAL_MS = 5000
+_DEFAULT_BLINK_INTERVAL_MS = 3000
 
 
 def _blink_interval_ms_from_emo_id(emo_id: str | None) -> int:
@@ -990,10 +990,11 @@ def _insert_live_auto_blinks(
         return timeline, False
 
     # Probe both grids; keep the hit whose emo_id actually uses that interval.
+    # Equal numeric values must not probe the same grid twice (no double blink).
     hit_abs: int | None = None
     hit_emo = str(fallback_emo_id or "1_1")
     hit_interval = _DEFAULT_BLINK_INTERVAL_MS
-    for interval_ms in (_SLEEPY_BLINK_INTERVAL_MS, _DEFAULT_BLINK_INTERVAL_MS):
+    for interval_ms in dict.fromkeys((_SLEEPY_BLINK_INTERVAL_MS, _DEFAULT_BLINK_INTERVAL_MS)):
         first = ((cs + interval_ms - 1) // interval_ms) * interval_ms
         if first <= 0:
             first = interval_ms
