@@ -1446,7 +1446,7 @@
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** Z3 Keep All 済（tag `phase-z3-pass`）。耳正本=`sess_z3_en_subj_20260919_225459`。コードなし。docs 新ファイルはこの Phase に入れていない。X1c Keep All 済（`371bf79` / `phase-x1c-pass`）。D3 Keep All 済（`1a99061` / `phase-d3-pass`）。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c/Z3 と D1 は載せない）。次候補＝Voizard OS（出側。コードなし。ダメなら捨て。指名待ち）。この通で子は出さない。ops_zoom 非触。10分 Live は Gate にしない（任意）。
+- **今の本線 = なし。** Z3 Keep All 済（`e23d19e` / `phase-z3-pass`）。耳正本=`sess_z3_en_subj_20260919_225459`。コードなし。docs 新ファイルはこの Phase に入れていない。X1c Keep All 済（`371bf79` / `phase-x1c-pass`）。D3 Keep All 済（`1a99061` / `phase-d3-pass`）。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c/Z3 と D1 は載せない）。次候補＝Voizard OS（出側。コードなし。ダメなら捨て。指名待ち）。この通で子は出さない。ops_zoom 非触。10分 Live は Gate にしない（任意）。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
   - 順: Z3（Keep 済）→ Voizard（指名待ち。この通で出さない）
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス／M3 生成パス blink 5000 揃え／YouTube／TikTok 別 I/O
@@ -1509,7 +1509,7 @@
 | P1c | EN 通常（en_normal）コラボ prompt 差し替え | **Pass-with-note**（2026-09-17）。同一ブランチ。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All 済（`2e93fa6` / `phase-p1c-pass`）。10分 Gate にしない。**main 未マージ** |
 | D3 | 壁時計運用メモ（ops_zoom_nb #壁時計のみ） | **Pass-with-note**（2026-09-17）。同一ブランチ。`docs/ops_zoom_nb.md` #壁時計のみ。ops_zoom 非触。コードなし。Keep All 済（`1a99061` / `phase-d3-pass`）。**main 未マージ** |
 | X1c | Live 既定 blink 5000→3000 | **Pass-with-note**（2026-09-18）。同一ブランチ。3s 採用。正本=`sess_os5_en_subj_20260918_135020`。`134154` は Fail にしない。M3 生成パス 5000 は defer。Keep All 済（`371bf79` / `phase-x1c-pass`）。**main 未マージ** |
-| Z3 | Discord 会話（OS5/Z2b 配線のまま。コードなし） | **Pass-with-note**（2026-09-19）。耳正本=`sess_z3_en_subj_20260919_225459`。スマホ側で AI 声＋口＋会話成立。この機 Discord の AI 無音は正常。コードなし。docs 新ファイルなし。Keep All 済（tag `phase-z3-pass`）。**main 未マージ** |
+| Z3 | Discord 会話（OS5/Z2b 配線のまま。コードなし） | **Pass-with-note**（2026-09-19）。耳正本=`sess_z3_en_subj_20260919_225459`。スマホ側で AI 声＋口＋会話成立。この機 Discord の AI 無音は正常。コードなし。docs 新ファイルなし。Keep All 済（`e23d19e` / `phase-z3-pass`）。**main 未マージ** |
 | Voizard | 出側 OS（player→Voizard→CABLE Input） | **定義のみ**（指名待ち。コードなし。ダメなら捨て）。NB / Banana / Zoom Mic を混ぜるな。この通で出さない |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom/Discord で使うこと。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 に discord プロファイル。Voizard をこの通で出すこと。YouTube／TikTok 別 I/O。OBS Discord ソース。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。
@@ -1742,7 +1742,7 @@
 - この機 Discord: 猫表示＋口あり、AI 声なし＝正常（AI は Discord 入力＝CABLE Output。自分のマイクは再生されない）
 - ログ: turn3 `has_spoken=True` `input_audio_ms=880`、turn4 `has_spoken=True` `input_audio_ms=480`。turn1/2 idle は Fail にしない
 - 出さない: Voizard、YouTube、TikTok、⑥、Q1 discord プロファイル、ops_zoom 再発行、OBS Discord ソース、docs 新ファイル、main FF
-- Keep All（PROGRESS のみ。tag `phase-z3-pass`）は **親が実施**。コードなし。`in/*.txt`・logs は入れない。**main 未マージ**
+- Keep All（PROGRESS のみ。tag `phase-z3-pass`）は **親が実施済**（`e23d19e`）。コードなし。`in/*.txt`・logs は入れない。**main 未マージ**
 - 次本線=なし。次候補＝Voizard OS（指名待ち。この通で出さない）
 
 ### 3本目定義のみ（今の子にしない。Z3 のあと指名待ち）
@@ -4523,3 +4523,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-18 | X1c Keep All 確認（`371bf79` / `phase-x1c-pass`）。main FF せず。今の本線=なし。次＝Voizard（指名待ち）。この通で子は出さない |
 | 2026-09-18 | 本線=Z3（Discord 会話。コードなし。耳待ち）。Voizard より先。子なし。Keep All しない。docs 新ファイルはこの Phase に入れない。ops_zoom 非触 |
 | 2026-09-19 | Phase Z3 Pass-with-note。正本=`225459`。スマホ側で声＋口＋会話。この機 Discord の AI 無音は正常。コードなし。docs 新ファイルなし。Keep All は親。今の本線=なし。次候補＝Voizard（指名待ち）。この通で子は出さない |
+| 2026-09-19 | Z3 Keep All 確認（`e23d19e` / `phase-z3-pass`）。main FF せず。今の本線=なし。次＝Voizard（指名待ち）。この通で子は出さない |
