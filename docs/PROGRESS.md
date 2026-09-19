@@ -1441,17 +1441,19 @@
 | P1c | EN 通常（en_normal）コラボ prompt 差し替え | `pass` | 2026-09-17（Pass-with-note。prompt のみ。SHA256 一致。30 空。Keep All 実施。10分 Gate にしない） |
 | D3 | 壁時計運用メモ（ops_zoom_nb #壁時計） | `pass` | 2026-09-17（Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触。Keep All 実施） |
 | X1c | Live 既定 blink 5000→3000 | `pass` | 2026-09-18（Pass-with-note。3s 採用。正本=`135020`。M3 5000 defer。Keep All 実施） |
+| Z3 | Discord 会話（OS5/Z2b 配線のまま。コードなし） | `pass` | 2026-09-19（Pass-with-note。耳 Pass。正本=`225459`。コードなし。Keep All 実施。docs 新ファイルはこの Phase に入れない） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** X1c Keep All 済（`371bf79` / `phase-x1c-pass`）。3s 採用。M3 生成パス 5000 は defer。D3 Keep All 済（`1a99061` / `phase-d3-pass`）は直さない。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c と D1 は載せない）。次候補＝Voizard OS（出側。コードなし。ダメなら捨て。指名待ち）。この通で子は出さない。10分 Live は Gate にしない（任意）。
+- **今の本線 = なし。** Z3 Keep All 済（tag `phase-z3-pass`）。耳正本=`sess_z3_en_subj_20260919_225459`。コードなし。docs 新ファイルはこの Phase に入れていない。X1c Keep All 済（`371bf79` / `phase-x1c-pass`）。D3 Keep All 済（`1a99061` / `phase-d3-pass`）。P1c Keep All 済（`2e93fa6` / `phase-p1c-pass`）。D2 Keep All 済（`6f2acae` / `phase-d2-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c/Z3 と D1 は載せない）。次候補＝Voizard OS（出側。コードなし。ダメなら捨て。指名待ち）。この通で子は出さない。ops_zoom 非触。10分 Live は Gate にしない（任意）。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
-  - 順（覆すな）: 1=D3 docs（Keep 済）→ 2=X1c（Keep 済。3s 採用）→ 3=Voizard（指名待ち。この通で出さない）
-  - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス／M3 生成パス blink 5000 揃え
+  - 順: Z3（Keep 済）→ Voizard（指名待ち。この通で出さない）
+  - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス／M3 生成パス blink 5000 揃え／YouTube／TikTok 別 I/O
   - 記録のみ（Phase にするな）: en_normal の until interrupted は `prompts_en` の 20 だけ（P1c §5 と矛盾。今やらない）。「通常会話へ戻す」は主導権中ゲートではない（control＋mic_gate=open。prompt_dir 不変）
   - 残し: ペースダウン新実装はしない。既存「通常会話へ戻す」は control 1回。prompt_dir ホットスワップではない
   - 10分 Live は Keep 後 tip の任意。今の子に入れない
+- Z3 Keep: Discord 会話バス＝OS5/Z2b のまま。出＝CABLE Input、Discord 入力＝CABLE Output、Discord 出力＝VAIO→B1→Broadcast→開発者 `--mic_input_device`。Cam＝Unity Video Capture。この機 Discord で猫映像+口は見えるが AI 声は聞こえないのは正常（AI は Discord 入力。自分のマイクは再生されない）。スマホ側で声+口+会話成立。正本=`sess_z3_en_subj_20260919_225459`。turn3/4 `has_spoken=True`（880ms / 480ms）。turn1/2 idle は Fail にしない。コード差分なし。docs 新ファイルなし。**main 未マージ**
 - X1c Keep: Live `_DEFAULT_BLINK_INTERVAL_MS` 5000→3000。`9_1`/`9_2` は 3000 のまま。分岐残。グリッドは `dict.fromkeys` で二重ヒットなし。挿入は X1b の再生 `audio_ms` 3s 格子（誰の発話かは見ていない。待機・相手ターンでも格子に乗れば入る）。正本=`sess_os5_en_subj_20260918_135020`。`134154` は Fail にしない。M3 生成パス 5000 は defer。**main 未マージ**
 - OS5 Keep: 挿入点＝Zoom Speaker→VAIO→Banana B1→NVIDIA Broadcast→開発者 `--mic_input_device`。出＝CABLE Input。Zoom Mic＝CABLE Output。`--audio_route_profile zoom` の入名前は今も `Voicemeeter Out B1`。番号はメモリのみ（165851 の 11/25 は一例。焼くな）。耳正本=`sess_os5_en_subj_20260916_165851`
 - C1 Keep: 発火は既存 W1hf `_timer` が同じ `stop_thread.wait` で先に `duration_s-60`（5分なら 240s）へ `[last_minute]`、その後 `[flag]`。書き先は既存 `battle_control_live.txt` に `{"type":"control","text":...}` を1回。interrupt 非触。定型=`last_minute_control.txt`（prompt_dir 横。`if language` なし）。admin は置き場だけ。override 60s 未満は last_minute skip。主証拠は `phase_c1_last_minute_selfcheck.py`（5分 Live ではない）
@@ -1507,9 +1509,10 @@
 | P1c | EN 通常（en_normal）コラボ prompt 差し替え | **Pass-with-note**（2026-09-17）。同一ブランチ。`_collab_source.md` SHA256 一致。10=§5以外 / 20=§5のみ / 30空 / 00現行。Keep All 済（`2e93fa6` / `phase-p1c-pass`）。10分 Gate にしない。**main 未マージ** |
 | D3 | 壁時計運用メモ（ops_zoom_nb #壁時計のみ） | **Pass-with-note**（2026-09-17）。同一ブランチ。`docs/ops_zoom_nb.md` #壁時計のみ。ops_zoom 非触。コードなし。Keep All 済（`1a99061` / `phase-d3-pass`）。**main 未マージ** |
 | X1c | Live 既定 blink 5000→3000 | **Pass-with-note**（2026-09-18）。同一ブランチ。3s 採用。正本=`sess_os5_en_subj_20260918_135020`。`134154` は Fail にしない。M3 生成パス 5000 は defer。Keep All 済（`371bf79` / `phase-x1c-pass`）。**main 未マージ** |
+| Z3 | Discord 会話（OS5/Z2b 配線のまま。コードなし） | **Pass-with-note**（2026-09-19）。耳正本=`sess_z3_en_subj_20260919_225459`。スマホ側で AI 声＋口＋会話成立。この機 Discord の AI 無音は正常。コードなし。docs 新ファイルなし。Keep All 済（tag `phase-z3-pass`）。**main 未マージ** |
 | Voizard | 出側 OS（player→Voizard→CABLE Input） | **定義のみ**（指名待ち。コードなし。ダメなら捨て）。NB / Banana / Zoom Mic を混ぜるな。この通で出さない |
 
-出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom で使うこと。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 新プロファイル先行。Voizard をこの通で出すこと。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。
+出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom/Discord で使うこと。③連続。⑥ AEC。G1hf。虐殺短文化。番号永久決め打ち。Q1 に discord プロファイル。Voizard をこの通で出すこと。YouTube／TikTok 別 I/O。OBS Discord ソース。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。
 
 ### OBS 音声ルーティング（親定義・子へ固定）
 
@@ -1697,9 +1700,52 @@
 - M3 JP/EN の `DEFAULT_BLINK_INTERVAL_MS=5000` は今揃えない（Live Keep と別。この通で M3 子を出すな）
 - 出さない: Voizard、20 改稿、③、main FF
 - Keep All（`scripts/live_runtime/run_mic_input_obs_realtime_step1.py` ＋ PROGRESS。tag `phase-x1c-pass`）は **親が実施済**（`371bf79`）。子はしない。`in/*.txt`・logs・JP last_minute・M3 リポは入れない。**main 未マージ**
+- 次本線=なし。次候補＝Voizard OS（指名待ち。この通で出さない） → **Z3**（2026-09-18 着手。Discord 会話。コードなし。耳待ち。子なし）
+
+### Phase Z3: Discord 会話（コードなし）
+
+**目的:** Zoom と同じ会話バスを Discord で通す。相手の声を M1 が聞き、AI 声＋口を Discord 相手に返す。AI 猫の一人トークを Discord に流す用途ではない。コードなし。子なし。耳 Pass。
+
+**作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチ禁止。docs 新ファイルはこの Phase に入れない。ops_zoom 非触。
+
+**確定事実（覆すな）:**
+- 配線は OS5/Z2b のまま。出は触るな
+- 出: M1 `--audio_device` → CABLE Input → Discord 入力 = CABLE Output
+- 入: Discord 出力 → VAIO → Banana B1 のみ → Broadcast → 開発者 `--mic_input_device`
+- Cam: **Unity Video Capture**（`virtualcam OK` のあと。Z1 Keep。OBS VirtualCam 決め打ちは誤り）
+- CABLE を Hardware In に足すな。Speaker を CABLE Input にするな。`--audio_route_profile zoom` は付けるな
+- この機から人間は Discord に出ない。主導権 mute+interrupt は Discord でも使わない
+- Zoom と Discord を同時に会話バスにしない（両方 Speaker=VAIO だと B1 で混ざる）。Z3 中は Zoom を閉じる
+- OBS に Discord ソース／プロファイル／シーンコレクションは作るな
+- コマンドは現行 EN Zoom+NB（必須3・english リポ・`prompt_dir=prompts_en`・`--no-fast_inmemory`・N=2）。Zoom アプリの代わりに Discord。番号は再クエリ
+- Discord 入力のノイズ抑制 / AGC は切る（CABLE 上の AI 声を削らない）
+- 壁時計ファイルが残ると `--turns` 無効（D3）。4ターンなら起動前に空/削除。git に入れるな
+- Q1 に discord プロファイルを足すな
+
+**スコープ:** ユーザー耳。親は Discord 設定＋既存 EN コマンドを渡す。子プロンプトなし。コード差分なし。
+
+**スコープ外（Z3 禁止）:**
+- Voizard、YouTube、TikTok 別 I/O、⑥ AEC、Q1 discord プロファイル
+- ops_zoom 再発行、session_loop / PCM ミックス、OBS Discord ソース、画格変更
+- 20 改稿、M3 blink、main FF、docs 新ファイル
+- Keep All / commit / tag（親。コードなし。docs 新ファイルは入れない）
+
+**Pass 基準:**
+- [x] Discord 相手に AI 声＋口
+- [x] 遠隔声で `has_spoken` と返信
+- [x] 図A非破壊。コード差分なし
+- Fail にしない: Discord タイルの 1:1 レターボックス。短文。この機 Discord で AI 声が聞こえないこと（入力経路のため正常）。turn1/2 idle
+
+**親判定（2026-09-19）:**
+- **Pass-with-note。** 耳正本=`sess_z3_en_subj_20260919_225459`。virtualcam=`Unity Video Capture`。壁時計 off。prompt_dir=`prompts_en`。N=2。`--no-fast_inmemory`。方式2
+- スマホ側: AI 声＋リップシンク＋双方会話成立
+- この機 Discord: 猫表示＋口あり、AI 声なし＝正常（AI は Discord 入力＝CABLE Output。自分のマイクは再生されない）
+- ログ: turn3 `has_spoken=True` `input_audio_ms=880`、turn4 `has_spoken=True` `input_audio_ms=480`。turn1/2 idle は Fail にしない
+- 出さない: Voizard、YouTube、TikTok、⑥、Q1 discord プロファイル、ops_zoom 再発行、OBS Discord ソース、docs 新ファイル、main FF
+- Keep All（PROGRESS のみ。tag `phase-z3-pass`）は **親が実施**。コードなし。`in/*.txt`・logs は入れない。**main 未マージ**
 - 次本線=なし。次候補＝Voizard OS（指名待ち。この通で出さない）
 
-### 3本目定義のみ（今の子にしない。指名待ち）
+### 3本目定義のみ（今の子にしない。Z3 のあと指名待ち）
 
 **Voizard OS:** 出側。player→Voizard→CABLE Input。コードなし。ダメなら捨て。NB / Banana / Zoom Mic を混ぜるな。今は Phase 着手しない。
 
@@ -3565,6 +3611,7 @@
 | D2 | Zoom 手順の Z2b / Zoom+NB 分離 docs | `pass` | 2026-09-16（Pass-with-note。`docs/ops_zoom_nb.md`。ops_zoom 非触） |
 | D3 | 壁時計運用メモ（ops_zoom_nb #壁時計） | `pass` | 2026-09-17（Pass-with-note。ops_zoom_nb #壁時計のみ。ops_zoom 非触） |
 | X1c | Live 既定 blink 5000→3000 | `pass` | 2026-09-18（Pass-with-note。3s 採用。M3 5000 defer） |
+| Z3 | Discord 会話（OS5/Z2b 配線のまま。コードなし） | `pass` | 2026-09-19（Pass-with-note。耳 Pass。正本=`225459`） |
 | （backlog） | EN-DB1 knn GT 穴（id6=0 / id4=1） | — | Hold の前提ではない。DB 再作成時 |
 | （backlog） | angry `leftdown` / `rightup` 欠 | — | 資産追加時は `_` なし。今は捏造しない |
 | （backlog） | EN 顔上下動時 BGV↔M0 ズレ | — | B 残差の EN 再発。EN-DUR2 T6 / Z1 でも観察。今は再開しない |
@@ -4474,3 +4521,5 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-17 | X1c 訂正。試験中。Keep 待ちではない。子 Live 主観は Gate にしない。Pass から主観約3s を外す。Keep All / tag / Pass 確定はユーザーが「3s 採用」と言うまで禁止。5s のままなら 5000 に戻して Keep しない。D3 Keep（`1a99061` / `phase-d3-pass`）は直さない。新しい本線子は出さない。訂正のみ |
 | 2026-09-18 | Phase X1c Pass-with-note。3s 採用。正本=`135020`。`134154` は Fail にしない。M3 5000 defer。Keep All は親。今の本線=なし。次候補＝Voizard OS（指名待ち）。この通で子は出さない |
 | 2026-09-18 | X1c Keep All 確認（`371bf79` / `phase-x1c-pass`）。main FF せず。今の本線=なし。次＝Voizard（指名待ち）。この通で子は出さない |
+| 2026-09-18 | 本線=Z3（Discord 会話。コードなし。耳待ち）。Voizard より先。子なし。Keep All しない。docs 新ファイルはこの Phase に入れない。ops_zoom 非触 |
+| 2026-09-19 | Phase Z3 Pass-with-note。正本=`225459`。スマホ側で声＋口＋会話。この機 Discord の AI 無音は正常。コードなし。docs 新ファイルなし。Keep All は親。今の本線=なし。次候補＝Voizard（指名待ち）。この通で子は出さない |
