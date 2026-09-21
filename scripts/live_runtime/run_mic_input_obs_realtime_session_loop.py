@@ -1346,6 +1346,23 @@ async def _send_mic_once(
                     )
                     break
 
+                # Phase E1d: mute 中は VAD より先に continue。
+                # PCM を送らないのに activity_start/end だけ飛ばして
+                # 空ターン sent_bytes=0 を作らない。unmute 後は下の方式2 VAD が残る。
+                mic_gate_state = (
+                    str(mic_gate_ref.get("value", "open")).strip().lower()
+                    if mic_gate_ref is not None
+                    else "open"
+                )
+                if mic_gate_state == "mute":
+                    if i == 0:
+                        print(
+                            "[battle_mic_gate][MUTED]",
+                            f"i={i}",
+                            flush=True,
+                        )
+                    continue
+
                 # --- client RMS VAD（発話開始 / 無音終了）---
                 if mic_vad_end_enabled:
                     # Phase R2: re-read silence limit each chunk (file may switch 350↔250)
@@ -1546,21 +1563,6 @@ async def _send_mic_once(
                                 )
                             # 終端チャンクは送らず、activity_end でターン完結
                             break
-
-                mic_gate_state = (
-                    str(mic_gate_ref.get("value", "open")).strip().lower()
-                    if mic_gate_ref is not None
-                    else "open"
-                )
-
-                if mic_gate_state == "mute":
-                    if i == 0:
-                        print(
-                            "[battle_mic_gate][MUTED]",
-                            f"i={i}",
-                            flush=True,
-                        )
-                    continue
 
                 # VAD ON で未発話の間は PCM を送らない（activity_start 前の先行送信を防ぐ）
                 if mic_vad_end_enabled and not has_spoken:
