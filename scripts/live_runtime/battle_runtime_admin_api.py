@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -65,6 +66,10 @@ DEFAULT_PLAYBACK_STATE_SESSIONS_ROOT = (
     DEFAULT_ROOT / "out" / "obs_realtime_session_loop"
 )
 PLAYER_PLAYBACK_STATE_PLAYING = "PLAYING"
+# Player publishes ~20ms. Age beyond this = leftover PLAYING, not live cat.
+PLAYBACK_STATE_STALE_MS = 2000.0
+_MOUTH_CLOSED_TAIL_FRAMES = 8
+_MOUTH_RELATIVE = Path("01_audio_stream_bridge") / "stream_mouth" / "mouth.json"
 
 EVENT_CATALOG_MAX = 10
 
@@ -161,14 +166,110 @@ def read_player_playback_state(
     return obj
 
 
+def _playback_state_age_ms(path: Path | None) -> float | None:
+    if path is None:
+        return None
+    try:
+        return max(0.0, (time.time() - path.stat().st_mtime) * 1000.0)
+    except OSError:
+        return None
+
+
+def _session_root_from_playback_state(path: Path | None) -> Path | None:
+    if path is None:
+        return None
+    resolved = Path(path)
+    if resolved.name != "playback_state.json" or resolved.parent.name != "sync":
+        return None
+    return resolved.parent.parent
+
+
+def _latest_mouth_json(session_root: Path) -> Path | None:
+    matches = [
+        path
+        for path in session_root.glob(f"turn_*/{_MOUTH_RELATIVE.as_posix()}")
+        if path.is_file()
+    ]
+    if not matches:
+        return None
+    return max(matches, key=lambda path: path.stat().st_mtime)
+
+
+def _mouth_tail_is_closed(mouth_path: Path) -> bool:
+    try:
+        obj = json.loads(mouth_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(obj, dict):
+        return False
+    frames = obj.get("frames") or obj.get("timeline") or []
+    if not isinstance(frames, list) or not frames:
+        return False
+    tail = frames[-_MOUTH_CLOSED_TAIL_FRAMES:]
+    if not tail:
+        return False
+    for raw in tail:
+        if not isinstance(raw, dict):
+            return False
+        try:
+            mouth_id = int(raw.get("mouth_id", 0) or 0)
+            vad_active = int(raw.get("vad_active", 0) or 0)
+        except (TypeError, ValueError):
+            return False
+        if mouth_id != 0 or vad_active != 0:
+            return False
+    return True
+
+
+def classify_player_playback_gate(
+    payload: dict[str, Any] | None,
+    state_path: Path | None,
+) -> tuple[bool, str]:
+    """Return (confirmed_playing, state_label).
+
+    Confirmed PLAYING = live cat speech. Stale leftover PLAYING and
+    idle-silent closed-mouth PLAYING are not confirmed (allow write).
+    """
+    if payload is None:
+        if state_path is None or not Path(state_path).is_file():
+            return False, "MISSING"
+        return False, "UNREADABLE"
+    state = str(payload.get("state", "") or "") or "UNKNOWN"
+    if state != PLAYER_PLAYBACK_STATE_PLAYING:
+        return False, state
+
+    if "pending_ms" in payload:
+        try:
+            pending_ms = float(payload.get("pending_ms") or 0.0)
+        except (TypeError, ValueError):
+            pass
+        else:
+            if pending_ms <= 0.0:
+                return False, "PLAYING_STALE"
+
+    age_ms = _playback_state_age_ms(Path(state_path) if state_path is not None else None)
+    if age_ms is not None and age_ms > PLAYBACK_STATE_STALE_MS:
+        return False, "PLAYING_STALE"
+
+    session_root = _session_root_from_playback_state(
+        Path(state_path) if state_path is not None else None
+    )
+    if session_root is not None:
+        mouth_path = _latest_mouth_json(session_root)
+        if mouth_path is not None and _mouth_tail_is_closed(mouth_path):
+            return False, "PLAYING_STALE"
+
+    return True, PLAYER_PLAYBACK_STATE_PLAYING
+
+
 def is_player_playback_playing(
     playback_state_file: Path | str | None,
 ) -> bool:
-    """True only when existing player state is exactly PLAYING."""
-    payload = read_player_playback_state(playback_state_file)
-    if payload is None:
-        return False
-    return str(payload.get("state", "") or "") == PLAYER_PLAYBACK_STATE_PLAYING
+    """True only when existing player state is confirmed live PLAYING."""
+    path = Path(playback_state_file) if playback_state_file is not None else None
+    payload = read_player_playback_state(path)
+    confirmed, _label = classify_player_playback_gate(payload, path)
+    return confirmed
 
 
 def write_interrupt_unless_playing(
@@ -187,12 +288,9 @@ def write_interrupt_unless_playing(
         sessions_root=sessions_root,
     )
     payload = read_player_playback_state(state_path)
-    if payload is None:
-        state = "MISSING" if state_path is None or not Path(state_path).is_file() else "UNREADABLE"
-    else:
-        state = str(payload.get("state", "") or "") or "UNKNOWN"
+    confirmed, state = classify_player_playback_gate(payload, state_path)
 
-    if state == PLAYER_PLAYBACK_STATE_PLAYING:
+    if confirmed:
         print(
             "[admin][interrupt_discard]",
             f"state={state}",

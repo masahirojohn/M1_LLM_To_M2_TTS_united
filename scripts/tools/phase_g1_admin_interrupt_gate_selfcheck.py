@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -224,6 +226,106 @@ def main() -> int:
         )
         assert json.loads(other.read_text(encoding="utf-8"))["priority"] == "battle"
         print("[selfcheck][ok] write_interrupt still writes", flush=True)
+
+        stale_playing = _state_file(td / "stale_playing", "PLAYING")
+        past = time.time() - 5.0
+        os.utime(stale_playing, (past, past))
+        _expect_written("STALE_PLAYING_MTIME", td / "int_stale.txt", stale_playing)
+
+        pending0 = td / "pending0" / "playback_state.json"
+        pending0.parent.mkdir(parents=True, exist_ok=True)
+        pending0.write_text(
+            json.dumps(
+                {
+                    "ok": True,
+                    "state": "PLAYING",
+                    "played_samples": 1000,
+                    "pending_ms": 0.0,
+                }
+            ),
+            encoding="utf-8",
+        )
+        _expect_written("STALE_PLAYING_PENDING0", td / "int_pending0.txt", pending0)
+
+        idle_sess = td / "idle_sess"
+        idle_sync = idle_sess / "sync"
+        idle_mouth = (
+            idle_sess
+            / "turn_002"
+            / "01_audio_stream_bridge"
+            / "stream_mouth"
+        )
+        idle_sync.mkdir(parents=True)
+        idle_mouth.mkdir(parents=True)
+        idle_state = idle_sync / "playback_state.json"
+        idle_state.write_text(
+            json.dumps(
+                {
+                    "ok": True,
+                    "state": "PLAYING",
+                    "played_samples": 24000,
+                    "pending_ms": 300.0,
+                    "player_local_ms": 1000.0,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (idle_mouth / "mouth.json").write_text(
+            json.dumps(
+                {
+                    "frames": [
+                        {"t_ms": i * 40, "mouth_id": 0, "vad_active": 0}
+                        for i in range(8)
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        idle_interrupt = td / "int_idle_playing.txt"
+        _expect_written("STALE_PLAYING_IDLE_MOUTH", idle_interrupt, idle_state)
+        _expect_written("STALE_PLAYING_IDLE_MOUTH_2ND", idle_interrupt, idle_state)
+
+        live_sess = td / "live_sess"
+        live_sync = live_sess / "sync"
+        live_mouth = (
+            live_sess
+            / "turn_001"
+            / "01_audio_stream_bridge"
+            / "stream_mouth"
+        )
+        live_sync.mkdir(parents=True)
+        live_mouth.mkdir(parents=True)
+        live_state = live_sync / "playback_state.json"
+        live_state.write_text(
+            json.dumps(
+                {
+                    "ok": True,
+                    "state": "PLAYING",
+                    "played_samples": 24000,
+                    "pending_ms": 320.0,
+                    "player_local_ms": 1000.0,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (live_mouth / "mouth.json").write_text(
+            json.dumps(
+                {
+                    "frames": [
+                        {"t_ms": i * 40, "mouth_id": 2, "vad_active": 1}
+                        for i in range(8)
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        _expect_discarded("LIVE_PLAYING_OPEN_MOUTH", td / "int_live.txt", live_state)
+
+        idle_plain = _state_file(td / "idle_repeat", "IDLE")
+        repeat_interrupt = td / "int_idle_repeat.txt"
+        _expect_written("IDLE_1ST", repeat_interrupt, idle_plain)
+        _expect_written("IDLE_2ND", repeat_interrupt, idle_plain)
+        print("[selfcheck][ok] g1hf stale PLAYING write + 2nd write", flush=True)
     print("[selfcheck][ok] phase_g1 fixtures", flush=True)
     return 0
 

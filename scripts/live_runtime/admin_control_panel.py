@@ -249,7 +249,7 @@ def main() -> None:
     b1, b2, b3, b4, b5 = st.columns(5)
 
     with b1:
-        if st.button("今すぐ割り込め", type="primary", use_container_width=True):
+        if st.button("今すぐ割り込め", type="primary", use_container_width=True, key="admin_interrupt_now"):
             result = write_interrupt_unless_playing(
                 interrupt_file=interrupt_file,
                 playback_state_file=playback_state_file,
@@ -266,7 +266,10 @@ def main() -> None:
                     "PLAYING 中のため破棄しました（ファイル未更新）。"
                 )
             else:
-                _append_ui_log(f"interrupt text={quick_interrupt_text}")
+                _append_ui_log(
+                    f"interrupt text={quick_interrupt_text} "
+                    f"state={result.get('state')}"
+                )
                 st.success("割り込みを投入しました。")
 
     with b2:
