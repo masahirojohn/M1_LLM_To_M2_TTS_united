@@ -1444,16 +1444,17 @@
 | Z3 | Discord 会話（OS5/Z2b 配線のまま。コードなし） | `pass` | 2026-09-19（Pass-with-note。耳 Pass。正本=`225459`。コードなし。Keep All 実施。docs 新ファイルはこの Phase に入れない） |
 | Voizard | 出側 OS（player→Voizard→CABLE Input。コードなし） | `in_progress` | —（2026-09-20 保留。公式サンプル未聴取。Keep しない。Pass/捨ては今決めない。耳待ちを続けるな。子なし） |
 | E1c | イベント投入後の Live 切断（API 1007）計測 | `pass` | 2026-09-21（Pass-with-note。実装なし。切断=mute 中 `activity_end` `sent_bytes=0`。Keep All 実施） |
-| E1d | mute 中は VAD が activity_start/end を送らない | `pass` | 2026-09-21（Pass-with-note。mute continue を VAD 前へ。Live 5分未実施。Keep All 実施） |
-| G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | `pass` | 2026-09-22（Pass-with-note。stale PLAYING は投入。本物 PLAYING discard は残す。二重 Live 未実施。Keep All 実施） |
+| E1d | mute 中は VAD が activity_start/end を送らない | `pass` | 2026-09-21（Pass-with-note。mute continue を VAD 前へ。Keep All 実施）。2026-09-22 確認4本 4/4 完走。1007 なし |
+| G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | `pass` | 2026-09-22（Pass-with-note。stale PLAYING は投入。本物 PLAYING discard は残す。Keep All 実施）。ゲート確認4本 Pass-with-note（投入後無音は別件） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** G1hf Keep All 済（`2623a38` / `phase-g1hf-pass`。stale PLAYING は投入。本物 PLAYING discard は残す。二重 Live 未実施）。E1d Keep All 済（`f08305b` / `phase-e1d-pass`）。E1c Keep All 済（`098324b` / `phase-e1c-pass`）。Voizard は `in_progress` のまま保留（Keep しない。本線に戻すな。耳待ちを続けるな）。Z3 Keep All 済（`e23d19e` / `phase-z3-pass`）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf と D1 は載せない。Voizard も載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。この通で子は出さない。
+- **今の本線 = なし。** E1d 確認 Pass（4/4。正本=`204831`/`210404`/`230358`/`231910`。`204625` は数えない。1007 なし）。G1hf ゲート確認 Pass-with-note（自分ターン discard／相手ターン投入。投入後無音は別件）。Keep All は既済（E1d=`f08305b` / `phase-e1d-pass`。G1hf=`2623a38` / `phase-g1hf-pass`）。二重 Keep するな。Voizard は `in_progress` のまま保留（Keep しない。本線に戻すな）。作業点=`feature/battle-wall-clock`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf と D1 は載せない。Voizard も載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。この通で子は出さない。Discord 5分を新しい Gate にするな。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
-  - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済）→ G1hf（Keep 済）→ そのあと evt_voice 音つぶれ／顔上下／Voizard（いずれも指名待ち。今の子にしない）
-  - 別実施（Phase 化するな。Gate にしない）: Zoom 10分／evt_voice 音つぶれ（E1b 回帰の別件）
+  - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済＋確認4/4）→ G1hf（Keep 済＋ゲート確認）→ **次候補（指名待ち）＝割り込み投入後の無音（計測のみ。write 済み。ゲート/G1hf を触るな。E1d 混ぜるな）**
+  - 観察（今開くな。B 再開するな）: 待機中の顔固着 1〜2割（BUFFERING＋last FG 寄り。顔上下 B ではない）
+  - 別実施（Phase 化するな。Gate にしない）: Zoom 10分／evt_voice 音つぶれ（今回の主訴ではない。今開くな）
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別。1007 を強制終了 Phase にするな）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス／M3 生成パス blink 5000 揃え／YouTube／TikTok 別 I/O
   - 記録のみ（Phase にするな）: en_normal の until interrupted は `prompts_en` の 20 だけ（P1c §5 と矛盾。今やらない）。「通常会話へ戻す」は主導権中ゲートではない（control＋mic_gate=open。prompt_dir 不変）
   - 残し: ペースダウン新実装はしない。既存「通常会話へ戻す」は control 1回。prompt_dir ホットスワップではない
@@ -1470,8 +1471,8 @@
 - W1hf Keep: 期限はスレッド。`[flag]` は同一ループ `wait_for` に依存しない。途中消費は `turn_begin` / `first_audio_wait` / mic abort。drain は既存 tail 待ちのみ。鳴っている途中切り禁止。同期ハング中の抜けはループ復帰後（L1 は対象外）
 - W1 Keep: 第三者 UI は 5/10 分だけ。短尺 `--battle_wall_clock_override_s` は開発者のみ。`in/battle_wall_clock_live.txt` は運用ファイル（git に入れるな）
 - E1c Keep: Discord 5分4本。切断=`135913`/`213146`。完走=`171212`/`211525`。最有力＝mute 中に既存 VAD が `activity_start`/`activity_end` を送り PCM は `mic_gate=mute` で送らない → `sent_bytes=0` の空ターン → 次ターン mute のまま 1007。否定＝Live enqueue 漏れ／interrupt sent／cp932／play_wav／二重同時／`evt_001` 単体。強制終了 Phase にしない。Discord 5分は Gate にしない。Keep All 済（`098324b` / `phase-e1c-pass`）。**main 未マージ**
-- E1d Keep: mute 中は `_send_mic_once` が VAD より先に mute `continue`。`activity_start` は mute 全程で出ない。既存 `_emit_activity_end` は `activity_started` 必須のまま（新設なし）。unmute 後は方式2 VAD。Live 5分未実施は Gate ではない。Keep All 済（`f08305b` / `phase-e1d-pass`）。**main 未マージ**
-- G1hf Keep: 「今すぐ割り込め」ゲートのみ。確定 PLAYING（新鮮＋`pending_ms`>0 または無し＋開き口／mouth 無し）は discard。stale（mtime>2s / 明示 `pending_ms`≤0 / 最新 mouth 末尾 `mouth_id=0` かつ `vad_active=0`）は `PLAYING_STALE` で投入。同一セッション2回目以降も書く。`write_interrupt` 本体非触。主導権非ゲート。二重 Live 未実施。Keep All 済（`2623a38` / `phase-g1hf-pass`）。**main 未マージ**
+- E1d Keep: mute 中は `_send_mic_once` が VAD より先に mute `continue`。`activity_start` は mute 全程で出ない。既存 `_emit_activity_end` は `activity_started` 必須のまま（新設なし）。unmute 後は方式2 VAD。Keep All 済（`f08305b` / `phase-e1d-pass`）。**確認4本（2026-09-22）:** `204831`/`210404`/`230358`/`231910`（`204625` は数えない）。修正前 2/4 → 今回 4/4 完走。イベント後 1007 なし。Discord 5分は Gate ではない。**main 未マージ**
+- G1hf Keep: 「今すぐ割り込め」ゲートのみ。確定 PLAYING（新鮮＋`pending_ms`>0 または無し＋開き口／mouth 無し）は discard。stale（mtime>2s / 明示 `pending_ms`≤0 / 最新 mouth 末尾 `mouth_id=0` かつ `vad_active=0`）は `PLAYING_STALE` で投入。同一セッション2回目以降も書く。`write_interrupt` 本体非触。主導権非ゲート。Keep All 済（`2623a38` / `phase-g1hf-pass`）。**ゲート確認4本（2026-09-22）:** 自分ターン discard／相手ターン投入。Keep を剥がすな。再実装するな。残＝投入後に Live がすぐ話さない／無音（4本目 `231910` で複数。write 済み。ゲートの外）。**main 未マージ**
 - G1 Keep: 「今すぐ割り込め」だけ。`playback_state` が PLAYING 確定なら `write_interrupt` しない（ファイル未更新＋破棄表示）。IDLE / BUFFERING / REBUFFERING / UNKNOWN / 無し・読めないは投入。主導権／Zoom主導権／talkover 非対象。`write_interrupt` 本体未改変。`main` FF 済（`1dd3c3e` / `phase-g1-pass`）
 - G1 持ち越し「2回目クリック未達」の **閉鎖は 2026-09-21 ユーザー訂正で覆す**。G1hf Keep All 済（`2623a38` / `phase-g1hf-pass`）。残す＝この機の猫が本当に PLAYING の discard。直した＝stale PLAYING（mtime>2s / `pending_ms`≤0 / 閉じ口 mouth 末尾）は投入。同一セッション2回目以降も書く。二重 Live 未実施。**main 未マージ**
 - Q1 Keep: 第三者経路は `--audio_route_profile`（`zoom` / `local_usb`）のみ。起動のたびに MME 名前解決。番号はメモリのみ。0件/曖昧/B1無しは起動拒否。CLI `--audio_device` / `--mic_input_device` は開発者上書き。admin は読み取り専用。ops_zoom の番号スナップショットは再発行しない。`main` FF 済（`99b4011` / `phase-q1-pass`）
@@ -1520,8 +1521,8 @@
 | Z3 | Discord 会話（OS5/Z2b 配線のまま。コードなし） | **Pass-with-note**（2026-09-19）。耳正本=`sess_z3_en_subj_20260919_225459`。スマホ側で AI 声＋口＋会話成立。この機 Discord の AI 無音は正常。コードなし。docs 新ファイルなし。Keep All 済（`e23d19e` / `phase-z3-pass`）。**main 未マージ** |
 | Voizard | 出側 OS（player→Voizard→CABLE Input） | **in_progress**（2026-09-19 着手。2026-09-20 保留。公式サンプル未聴取。Keep しない。Pass/捨ては今決めない。耳待ちを続けるな） |
 | E1c | イベント投入後の Live 切断（API 1007）計測 | **Pass-with-note**（2026-09-21）。実装なし。切断2=`135913`/`213146`。完走2=`171212`/`211525`。最有力＝mute 中に既存 VAD が空 `activity_end`（`sent_bytes=0`）。Keep All 済（`098324b` / `phase-e1c-pass`。PROGRESS のみ）。**main 未マージ** |
-| E1d | mute 中は VAD が activity_start/end を送らない | **Pass-with-note**（2026-09-21）。mute `continue` を VAD 前へ。unmute 後は方式2。`activity_end` 新設なし。Live 5分未実施は Gate ではない。Keep All 済（`f08305b` / `phase-e1d-pass`）。**main 未マージ** |
-| G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | **Pass-with-note**（2026-09-22）。同一ブランチ。stale PLAYING は投入。本物 PLAYING discard は残す。二重 Live 未実施。Keep All 済（`2623a38` / `phase-g1hf-pass`）。**main 未マージ** |
+| E1d | mute 中は VAD が activity_start/end を送らない | **Pass-with-note**（2026-09-21）。mute `continue` を VAD 前へ。unmute 後は方式2。`activity_end` 新設なし。Keep All 済（`f08305b` / `phase-e1d-pass`）。**確認 Pass（2026-09-22。4/4 完走。1007 なし。正本=`204831`/`210404`/`230358`/`231910`）**。**main 未マージ** |
+| G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | **Pass-with-note**（2026-09-22）。同一ブランチ。stale PLAYING は投入。本物 PLAYING discard は残す。Keep All 済（`2623a38` / `phase-g1hf-pass`）。**ゲート確認 Pass-with-note（2026-09-22。discard/投入は耳どおり。投入後無音は別件）**。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom/Discord で使うこと。③連続。⑥ AEC。E1d に G1 を混ぜること。G1hf に E1d を混ぜること。虐殺短文化。番号永久決め打ち。Q1 に voizard/discord プロファイル。YouTube／TikTok 別 I/O。OBS Discord ソース。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。コードで Voizard を救うこと。主導権改変で 1007 を触ること。session_loop sleep / M0停止ゲートで 1007 を隠すこと。activity_end 新設。Live 切断を足すこと。
 
@@ -1890,10 +1891,15 @@
 
 **親判定（2026-09-21）:**
 - **Pass-with-note。** コード最小。到達点どおり mute を VAD 前へ。`activity_end` 新設なし。Live 切断追加なし
-- Fail にしない: Live 5分未実施（Gate ではない）。短確認
+- Fail にしない: 当時 Live 5分未実施（Gate ではない）。短確認
 - 出さない: G1 混ぜ、図A改変、session_loop sleep、N↑、ジッタ延長、強制終了 Phase
 - Keep All（`session_loop`＋PROGRESS。tag `phase-e1d-pass`）は **親が実施済**（`f08305b`）。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
 - 次本線=**G1hf**（本物 PLAYING discard は残す。偽 PLAYING／1回限り。E1d 混ぜるな）
+
+**実機確認（2026-09-22。Keep し直すな。tag し直すな）:**
+- **確認 Pass（4/4）。** 正本=`sess_discord_5min_en_subj_20260922_204831` / `210404` / `230358` / `231910`（`204625` は数えない）
+- 修正前 2/4 完走 → 今回 4/4 が 5 分完走。イベント後の API 1007 切断なし
+- Discord 5分を新しい Gate にするな。強制終了 Phase にするな。receive_loop の cp932 は 1007 ではない（E1c で殺因否定。今やらない）
 
 ### Phase G1hf: 「今すぐ割り込め」偽 PLAYING／1回限り
 
@@ -1949,6 +1955,13 @@
 - 出さない: E1d 混ぜ、talkover ゲート、主導権改変、図A、虐殺短文化、Voizard、evt_voice、顔上下
 - Keep All（3ファイル＋PROGRESS。tag `phase-g1hf-pass`）は **親が実施済**（`2623a38`）。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
 - 今の本線=なし。次候補＝evt_voice 音つぶれ／顔上下／Voizard（指名待ち。この通で子は出さない。Voizard は保留のまま）
+
+**ゲート実機確認（2026-09-22。Keep し直すな。再実装するな）:**
+- **ゲート確認 Pass-with-note。** 4本で自分ターンは discard、相手ターンは投入。Keep を剥がすな
+- 残＝ゲートの外。書いたあとに Live がすぐ話さない／無音。4本目 `231910` で複数（声なし複数・声あり1回）。G1hf の未書き込みではない
+- 待機中の顔固着 1〜2割は観察（BUFFERING＋待機 BG だけ進み口の顔が止まる寄り。顔上下 B ではない。B 再開するな）
+- evt_voice 音つぶれは今回の主訴ではない。今開くな。Voizard は保留
+- 次候補（指名待ち）＝割り込み投入後の無音（計測のみ。write 済み。ゲート/G1hf を触るな。E1d 混ぜるな）
 
 ### 記録のみ（Phase にするな）
 
@@ -3816,8 +3829,8 @@
 | Z3 | Discord 会話（OS5/Z2b 配線のまま。コードなし） | `pass` | 2026-09-19（Pass-with-note。耳 Pass。正本=`225459`） |
 | Voizard | 出側 OS（player→Voizard→CABLE Input。コードなし） | `in_progress` | —（2026-09-20 保留。公式サンプル未聴取。Pass/捨ては今決めない） |
 | E1c | イベント投入後の Live 切断（API 1007）計測 | `pass` | 2026-09-21（Pass-with-note。実装なし。mute 中空 `activity_end`。Keep All 実施） |
-| E1d | mute 中は VAD が activity_start/end を送らない | `pass` | 2026-09-21（Pass-with-note。mute continue を VAD 前へ。Keep All 実施） |
-| G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | `pass` | 2026-09-22（Pass-with-note。stale PLAYING は投入。本物 discard 残。Keep All 実施） |
+| E1d | mute 中は VAD が activity_start/end を送らない | `pass` | 2026-09-21（Pass-with-note。mute continue を VAD 前へ。Keep All 実施）。2026-09-22 確認4本 4/4。1007 なし |
+| G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | `pass` | 2026-09-22（Pass-with-note。stale PLAYING は投入。本物 discard 残。Keep All 実施）。ゲート確認4本（投入後無音は別件） |
 | （backlog） | EN-DB1 knn GT 穴（id6=0 / id4=1） | — | Hold の前提ではない。DB 再作成時 |
 | （backlog） | angry `leftdown` / `rightup` 欠 | — | 資産追加時は `_` なし。今は捏造しない |
 | （backlog） | EN 顔上下動時 BGV↔M0 ズレ | — | B 残差の EN 再発。EN-DUR2 T6 / Z1 でも観察。今は再開しない |
@@ -4739,3 +4752,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-21 | E1d Keep All 確認（`f08305b` / `phase-e1d-pass`）。main FF せず。本線=G1hf。G1hf 子プロンプト発行 |
 | 2026-09-22 | Phase G1hf Pass-with-note。stale PLAYING は投入。本物 PLAYING discard は残す。二重 Live 未実施。Keep All（3ファイル＋PROGRESS。tag `phase-g1hf-pass`）は親が実施。main FF せず。今の本線=なし。この通で子は出さない |
 | 2026-09-22 | G1hf Keep All 確認（`2623a38` / `phase-g1hf-pass`）。main FF せず。今の本線=なし。次候補＝evt_voice 音つぶれ／顔上下／Voizard（指名待ち。Voizard は保留）。この通で子は出さない |
+| 2026-09-22 | E1d 確認 Pass（4/4。正本=`204831`/`210404`/`230358`/`231910`。`204625` は数えない。1007 なし）。G1hf ゲート確認 Pass-with-note（discard/投入は耳どおり。投入後無音は別件）。Keep All は既済。tag し直さず。main FF せず。今の本線=なし。次候補＝割り込み投入後の無音（計測のみ。指名待ち）。顔固着は観察。evt_voice／Voizard／B は開かない。この通で子は出さない |
