@@ -1453,11 +1453,12 @@
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** L8種1 は Pass-with-note（Hold。コードなし。`1050b6b` / `phase-l8t1-pass`）。L8 は pass のまま（Fail に戻すな）。種2 Keep は維持（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`。剥がすな）。G1m の割り込み遅延は実装するな。evt_voice は開かない。G1m Keep All 済（`2f7b321` / `phase-g1m-pass`。sent 19。主因=システム。ゲート否定。コードなし）。E1d=`f08305b` / G1hf=`2623a38`。二重 Keep するな。tag し直すな。Voizard は保留（Keep しない。本線に戻すな）。作業点=`feature/battle-wall-clock`。起点=`c15dfa7`（戻すな）。新ブランチ禁止。main FF しない（W1hf/L3–L8/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf/G1m と D1 は載せない。L8 / L8種1 も載せない。Voizard も載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。Discord 5分を新しい Gate にするな。主観テストは依頼しない。この通で子は出さない。
+- **今の本線 = なし。** 次の指名＝割り込み実装（G1m のシステム主因を直す別 Phase。未着手。この通では子を出さない）。L8種1 は Pass-with-note（Hold。コードなし。`1050b6b` / `phase-l8t1-pass`。二重 Keep するな）。L8 は pass のまま（Fail に戻すな）。種2 Keep は維持（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`。剥がすな）。1123/4143 は歩行位置に対する閉口 pose 一致の割合（約27%）であり改善量ではない。使い回し表示はしない。種1の19秒級は現ビルドに残る。本修正は、主観で長い固着が残っていることを確認してから、既存 idle silent／M0 に限った別チケット。今開かない: 歩行 BG への pose 向け直し（`audio_ms` の付け替え）、PCM 無し描画、evt_voice、Voizard。G1m Keep All 済（`2f7b321` / `phase-g1m-pass`。sent 19。主因=システム。ゲート否定。コードなし）。E1d=`f08305b` / G1hf=`2623a38`。tag し直すな。Voizard は保留（Keep しない。本線に戻すな）。作業点=`feature/battle-wall-clock`。HEAD=`b1e30eb`。新ブランチ禁止。main FF しない（W1hf/L3–L8/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf/G1m と D1 は載せない。L8 / L8種1 も載せない。Voizard も載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。Discord 5分を新しい Gate にするな。主観テストは依頼しない。この通で子は出さない。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
-  - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済＋確認4/4）→ G1hf（Keep 済＋ゲート確認）→ G1m（Keep 済）→ L8（Keep 済。種2）→ L8種1（Keep 済。Hold）→ **次候補＝evt_voice 音つぶれ（指名待ち。今開くな）**
-  - L8: 種2は Pass-with-note のまま（非 PLAYING で pose 一致のより新しい FG があれば表示。Keep を剥がすな）。種1の残りは L8種1 で Hold
-  - L8種1: 閉口かつ pose 一致は 1123/4143。支配的ではない。歩行中に既存 M0 は動いていない。コードなし
+  - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済＋確認4/4）→ G1hf（Keep 済＋ゲート確認）→ G1m（Keep 済）→ L8（Keep 済。種2）→ L8種1（Keep 済。Hold）→ **次＝割り込み実装（G1m のシステム主因。別 Phase。指名済。未着手。この通では子を出さない）**
+  - L8: 種2は Pass-with-note のまま（非 PLAYING で pose 一致のより新しい FG があれば表示。Keep を剥がすな）。種1の残りは L8種1 で Hold。19秒級は現ビルドに残る
+  - L8種1: 閉口かつ pose 一致は 1123/4143（歩行位置の割合。約27%。改善量ではない）。代表は pose 179 の 1 枚に集まる。使い回し表示はしない。本修正は主観確認のあと、既存 idle silent／M0 に限った別チケット
+  - 割り込み実装: BUFFERING／再 clear のあと再生が乗らない、を直す。ゲートは否定済み（ゲートを直すな）。evt_voice と Voizard は開かない
   - 別実施（Phase 化するな。Gate にしない）: Zoom 10分／evt_voice 音つぶれ（今回の主訴ではない。今開くな）
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別。1007 を強制終了 Phase にするな）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス／M3 生成パス blink 5000 揃え／YouTube／TikTok 別 I/O
   - 記録のみ（Phase にするな）: en_normal の until interrupted は `prompts_en` の 20 だけ（P1c §5 と矛盾。今やらない）。「通常会話へ戻す」は主導権中ゲートではない（control＋mic_gate=open。prompt_dir 不変）
@@ -2108,11 +2109,12 @@
 - [x] 親向けサマリーのみ。新規 5分未実施（Gate にしない）
 
 **親判定（2026-09-23）:**
-- **Pass-with-note。Hold。** コードなし
+- **Pass-with-note。Hold。** コードなし。1123/4143 は種1の歩行位置のうち閉口 pose 一致の割合（約27%）。改善量ではない。代表 `210404` turn 8 は 53/477 で、一致は pose 179 の 1 枚。使い回しの表示差し替えはしない。19秒級は現ビルドに残る
 - Fail にしない: 1123/4143 がゼロではないこと。新規 5分未実施。主観テスト未実施
-- L8 は pass のまま。種2 Keep（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`）は剥がさない
-- Keep All（PROGRESS のみ。tag `phase-l8t1-pass`）は **親が実施済**（`1050b6b`）。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
-- 今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。今開くな。Voizard は保留。この通で子は出さない）
+- 今開かない: 歩行中の BG へ pose を向け直すこと（`audio_ms` の付け替え）。PCM 無しの描画（新しい顔生成器）。種1の本修正は、主観で長い固着が残っていることを確認してから、既存 idle silent／M0 に限った別チケット
+- L8 は pass のまま。種2 Keep（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`）は剥がさない。二重 Keep するな
+- Keep All（PROGRESS のみ。tag `phase-l8t1-pass`）は **親が実施済**（`1050b6b`。記録=`b1e30eb`）。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
+- 今の本線=なし。次の指名＝割り込み実装（G1m のシステム主因を直す別 Phase。未着手。この通では子を出さない）。evt_voice と Voizard は開かない
 
 ### 記録のみ（Phase にするな）
 
@@ -4917,3 +4919,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-23 | 本線=L8種1（種1の歩行先の閉口 FG。計測が先）。L8 は pass のまま（Fail に戻さない）。種2 Keep は維持。evt_voice は開かない。Voizard は保留。G1m 遅延は実装しない。main FF せず。L8種1 子プロンプト発行 |
 | 2026-09-23 | Phase L8種1 Pass-with-note。Hold。閉口かつ pose 一致は 1123/4143。表示も閉口 FG の追加もなし。コードなし。L8 は pass のまま。種2 Keep は維持。Keep All（PROGRESS のみ。tag `phase-l8t1-pass`）は親が実施。main FF せず。今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。今開くな。Voizard は保留）。この通で子は出さない |
 | 2026-09-23 | L8種1 Keep All 確認（`1050b6b` / `phase-l8t1-pass`）。L8 は pass のまま。種2 Keep（`5878c0e` / `phase-l8-pass`）は維持。main FF せず。今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。今開くな。Voizard は保留）。この通で子は出さない |
+| 2026-09-23 | 相談を採用。L8種1 Hold は受理済（二重 Keep しない。`1050b6b` / `phase-l8t1-pass`。記録=`b1e30eb`）。1123/4143 は改善量ではない。19秒級は現ビルドに残る。次の指名＝割り込み実装（G1m のシステム主因。別 Phase。未着手）。evt_voice と Voizard は開かない。main FF せず。この通で子は出さない |
