@@ -531,6 +531,21 @@ def _effective_playback_state(
     return effective, st_raw
 
 
+def _l8_abs_pose_fg(
+    pose_abs: dict[int, int],
+    bg_pos: int,
+    frozen_fg: int,
+) -> int | None:
+    """Existing absolute-pose FG for this BG frame, strictly after the frozen index.
+
+    L8 display pick only. Does not create a frame and does not move audio_ms.
+    """
+    fg = pose_abs.get(int(bg_pos))
+    if fg is None or int(fg) <= int(frozen_fg):
+        return None
+    return int(fg)
+
+
 def _fg_frame_path(fg_dir: Path, frame_idx: int) -> Path | None:
     """Prefer Phase9 raw .bgra, fall back to .png (disk FG boundary)."""
     idx = int(frame_idx)
@@ -678,6 +693,7 @@ class _B6PoseBakeFollow:
         self.path = Path(path)
         self._fp = None
         self._map: dict[int, tuple[int, str]] = {}
+        self._pose_abs: dict[int, int] = {}
 
     def poll(self) -> None:
         try:
@@ -700,7 +716,13 @@ class _B6PoseBakeFollow:
                 if fg0 < 0 or n <= 0:
                     continue
                 for i in range(n):
-                    self._map[int(fg0) + i] = (int(pose0) + i, mode)
+                    fg_i = int(fg0) + i
+                    pose_i = int(pose0) + i
+                    self._map[fg_i] = (pose_i, mode)
+                    if mode == "absolute":
+                        prev = self._pose_abs.get(pose_i)
+                        if prev is None or fg_i >= int(prev):
+                            self._pose_abs[pose_i] = fg_i
         except Exception:
             pass
 
@@ -712,6 +734,11 @@ class _B6PoseBakeFollow:
         if hit is None:
             return None, ""
         return int(hit[0]), str(hit[1])
+
+    def latest_abs_pose_fg(self, pose: int, *, newer_than: int) -> int | None:
+        """Highest absolute-pose FG already baked at this BG index, if newer."""
+        self.poll()
+        return _l8_abs_pose_fg(self._pose_abs, int(pose), int(newer_than))
 
 
 def _b6_delta_log(
@@ -1486,15 +1513,24 @@ def main() -> int:
                     # Phase 14: non-PLAYING (REBUFFERING/BUFFERING) still prefer FG
                     # at frozen audio_ms / last FG over IDLE_BG-only. Does not
                     # advance audio clock — display order 2 only.
+                    # L8: if seq BG has moved to a pose that already has a later
+                    # absolute FG on disk, show that file. No new render.
                     target_i = int(target["target_frame"])
-                    cand = _fg_frame_path(fg_dir, target_i)
+                    pick = target_i
+                    if str(b3_bg_mode) == "seq":
+                        posed = b6_bake.latest_abs_pose_fg(
+                            int(bg_pos), newer_than=int(target_i)
+                        )
+                        if posed is not None and _fg_frame_path(fg_dir, posed) is not None:
+                            pick = int(posed)
+                    cand = _fg_frame_path(fg_dir, pick)
                     if cand is not None:
                         fg_path = cand
-                        display_frame_idx = target_i
+                        display_frame_idx = int(pick)
                         max_existing_frame = (
-                            target_i
+                            int(pick)
                             if max_existing_frame is None
-                            else max(int(max_existing_frame), target_i)
+                            else max(int(max_existing_frame), int(pick))
                         )
                     else:
                         hint = max_existing_frame

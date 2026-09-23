@@ -1447,15 +1447,15 @@
 | E1d | mute 中は VAD が activity_start/end を送らない | `pass` | 2026-09-21（Pass-with-note。mute continue を VAD 前へ。Keep All 実施）。2026-09-22 確認4本 4/4 完走。1007 なし |
 | G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | `pass` | 2026-09-22（Pass-with-note。stale PLAYING は投入。本物 PLAYING discard は残す。Keep All 実施）。ゲート確認4本 Pass-with-note（投入後無音は別件） |
 | G1m | 割り込み投入→反映の計測（実装なし） | `pass` | 2026-09-23（Pass-with-note。sent 19。主因=システム。ゲート否定。Keep All 実施） |
-| L8 | 待機顔固着（BUFFERING＋last FG） | `pending` | —（新親。計測→修正。B 再開ではない。G1m 遅延修正を混ぜるな。この親は出さない） |
+| L8 | 待機顔固着（BUFFERING＋last FG） | `pass` | 2026-09-23（Pass-with-note。種2の表示選択。種1の秒は残る。Keep All 実施） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし（この親は閉じる）。** 次=L8 は **新親**。G1m Keep All 済（`2f7b321` / `phase-g1m-pass`。sent 19。主因=システム。ゲート否定。コードなし）。E1d=`f08305b` / G1hf=`2623a38`。二重 Keep するな。tag し直すな。Voizard は保留（Keep しない。本線に戻すな）。作業点=`feature/battle-wall-clock`。HEAD=`bb5693d`。新ブランチ禁止。main FF しない（W1hf/L3–L7/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf/G1m と D1 は載せない。Voizard / L8 も載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。この通で子は出さない。
+- **今の本線 = なし。** L8 Keep All 済（Pass-with-note。種2の表示選択。種1の秒は残る。tag `phase-l8-pass`）。G1m Keep All 済（`2f7b321` / `phase-g1m-pass`。sent 19。主因=システム。ゲート否定。コードなし）。E1d=`f08305b` / G1hf=`2623a38`。二重 Keep するな。tag し直すな。Voizard は保留（Keep しない。本線に戻すな）。作業点=`feature/battle-wall-clock`。起点=`bb5693d`。手渡し=`bcef4e4`（戻すな）。新ブランチ禁止。main FF しない（W1hf/L3–L8/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf/G1m と D1 は載せない。Voizard も載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。Discord 5分を新しい Gate にするな。この通で子は出さない。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
-  - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済＋確認4/4）→ G1hf（Keep 済＋ゲート確認）→ G1m（Keep 済）→ **次=L8（新親。待機顔固着。計測→修正。この親は出さない）** → そのあと evt_voice 音つぶれ／Voizard
-  - L8: 待機中の顔固着 1〜2割（BUFFERING＋待機 BG だけ進み口の顔が止まる寄り。顔上下 B ではない。B 再開するな。上下動の少ない BGV 追加は Y ずれの運用策であり、固着の代用にするな）
+  - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済＋確認4/4）→ G1hf（Keep 済＋ゲート確認）→ G1m（Keep 済）→ L8（Keep 済）→ **次候補＝evt_voice 音つぶれ（指名待ち。この通で子は出さない）**
+  - L8: 待機中の顔固着（Pass-with-note。非 PLAYING で pose 一致のより新しい FG があれば表示。種1は新しい顔がほぼ無く残る。B 再開するな。IDLE_BG_ADVANCE は止めるな。低上下 BGV は固着の代用にするな）
   - 別実施（Phase 化するな。Gate にしない）: Zoom 10分／evt_voice 音つぶれ（今回の主訴ではない。今開くな）
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別。1007 を強制終了 Phase にするな）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス／M3 生成パス blink 5000 揃え／YouTube／TikTok 別 I/O
   - 記録のみ（Phase にするな）: en_normal の until interrupted は `prompts_en` の 20 だけ（P1c §5 と矛盾。今やらない）。「通常会話へ戻す」は主導権中ゲートではない（control＋mic_gate=open。prompt_dir 不変）
@@ -1527,9 +1527,9 @@
 | E1d | mute 中は VAD が activity_start/end を送らない | **Pass-with-note**（2026-09-21）。mute `continue` を VAD 前へ。unmute 後は方式2。`activity_end` 新設なし。Keep All 済（`f08305b` / `phase-e1d-pass`）。**確認 Pass（2026-09-22。4/4 完走。1007 なし。正本=`204831`/`210404`/`230358`/`231910`）**。**main 未マージ** |
 | G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | **Pass-with-note**（2026-09-22）。同一ブランチ。stale PLAYING は投入。本物 PLAYING discard は残す。Keep All 済（`2623a38` / `phase-g1hf-pass`）。**ゲート確認 Pass-with-note（2026-09-22。discard/投入は耳どおり。投入後無音は別件）**。**main 未マージ** |
 | G1m | 割り込み投入→反映の計測（実装なし） | **Pass-with-note**（2026-09-23）。sent 19。主因=システム（BUFFERING／再 clear 後に再生が乗らない）。ゲート否定。Keep All 済（`2f7b321` / `phase-g1m-pass`。PROGRESS のみ）。**main 未マージ** |
-| L8 | 待機顔固着（BUFFERING＋last FG） | **pending**（新親が着手。計測→修正。B 再開ではない。G1m の割り込み遅延修正を混ぜるな。Phase 節は用意済） |
+| L8 | 待機顔固着（BUFFERING＋last FG） | **Pass-with-note**（2026-09-23）。種2が件数で支配（51本/160s。種1は25本/164s）。非 PLAYING かつ seq BG のとき、凍結 index より新しい absolute pose の FG があればそれを表示。音声時計は動かさない。種1の代表は pose 一致が無く表示は変わらない。Keep All 済（`run_virtualcam_persistent.py`＋PROGRESS。tag `phase-l8-pass`）。**main 未マージ** |
 
-出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom/Discord で使うこと。③連続。⑥ AEC。E1d に G1 を混ぜること。G1hf に E1d を混ぜること。G1m に E1d/G1hf を混ぜること。L8 に G1m の割り込み遅延修正を混ぜること。G1hf 再実装。虐殺短文化。番号永久決め打ち。Q1 に voizard/discord プロファイル。YouTube／TikTok 別 I/O。OBS Discord ソース。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。コードで Voizard を救うこと。主導権改変で 1007 を触ること。session_loop sleep / M0停止ゲートで 1007 を隠すこと。activity_end 新設。Live 切断を足すこと。上下動の少ない BGV を固着の代用にすること。B 再開。
+出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom/Discord で使うこと。③連続。⑥ AEC。E1d に G1 を混ぜること。G1hf に E1d を混ぜること。G1m に E1d/G1hf を混ぜること。L8 に G1m の割り込み遅延修正を混ぜること。L8 で IDLE_BG_ADVANCE を止めること。L8 で REBUFFERING を短くすること。CATCHUP 1本のために sync を変えること。G1hf 再実装。虐殺短文化。番号永久決め打ち。Q1 に voizard/discord プロファイル。YouTube／TikTok 別 I/O。OBS Discord ソース。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。コードで Voizard を救うこと。主導権改変で 1007 を触ること。session_loop sleep / M0停止ゲートで 1007 を隠すこと。activity_end 新設。Live 切断を足すこと。上下動の少ない BGV を固着の代用にすること。B 再開。
 
 ### OBS 音声ルーティング（親定義・子へ固定）
 
@@ -2015,38 +2015,56 @@
 - Fail にしない: 新規 5分未実施。クリック OS 時刻なし（file 以降で足りる）
 - 出さない: ゲート改変、E1d 混ぜ、talkover 本体作り直し、ジッタ延長、N↑、G1m の遅延を L8 に混ぜること
 - Keep All（PROGRESS のみ。tag `phase-g1m-pass`）は **親が実施済**（`2f7b321`）。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
-- 次本線=**L8**（待機顔固着。計測→修正。B 再開ではない）。**着手は新親。この親は閉じる**
+- 次本線=**L8**（待機顔固着。計測採用。Pass/Keep しない。閉じない）
 
 ### Phase L8: 待機顔固着（BUFFERING＋last FG）
 
 **目的:** 相手ターンの待機中に顔が追随せず固まること（1〜2割）を計測し、指紋が取れたら最小修正する。体（待機 BG）だけ進んで口の顔が止まる寄り。顔上下 B ではない。
 
-**作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチ禁止。D1 は載せるな。main FF するな。docs 新ファイルこの Phase に入れない。ops_zoom 非触。G1m の割り込み遅延修正を混ぜるな。E1d/G1hf を混ぜるな。Voizard を本線に戻すな。**着手は新親。**
+**作業ブランチ:** `feature/battle-wall-clock` のまま。新ブランチ禁止。D1 は載せるな。main FF するな。docs 新ファイルこの Phase に入れない。ops_zoom 非触。G1m の割り込み遅延修正を混ぜるな。E1d/G1hf を混ぜるな。Voizard を本線に戻すな。起点=`bb5693d`。手渡し=`bcef4e4`（戻すな）。
 
 **確定事実（覆すな）:**
 - G1m Keep: 割り込み後の無音／遅延の主因はシステム（BUFFERING／再 clear 後に再生が乗らない）。ゲート否定。L8 にその遅延修正を混ぜるな
-- 固着＝BUFFERING＋待機 BG だけ進み、口の顔（last FG）が止まる寄り。顔上下 B（縦移動の Y ずれ）ではない
+- 固着＝非 PLAYING（主に REBUFFERING / `active_playback_depleted`）で待機 BG だけ進み、last FG と pose と `audio_ms` が固定。割り込み直後に限らない。顔上下 B（縦移動の Y ずれ）ではない
+- 計測採用（2026-09-23。子 38b9f4cf。コードなし。新規5分未実施）。固着 81。うち barge / `clear_queue` から 2.5s 以内は 24。1s 以上: REBUFFERING 46/47 がこの固着。BUFFERING 36/109。壁時計 300s に対しセッションあたり約 67–73s（`210404` だけ約 131s）
+- 代表: `210404` 21:05:19 が 19.3s（REBUFFERING、`shown_fg=1052`、pose 170 固定、BG 170→646、`audio_ms=6800` のまま、turn 8）。`210404` 21:05:45 が 15.2s。`230358` 23:05:08 が 9.2s。`204831` 20:51:06 が 6.9s。`231910` 23:20:23 が 5.9s。BUFFERING 例: `231910` 23:22:07 が 11.1s（`clear_queue:talkover_cut_in` 後）
+- idle silent の PLAYING（1s 以上 28 本）は固着 0。例外 1 本だけ: `231910` 23:22:22、3.3s、PLAYING、`shown_fg=3611` のまま `audio_ms` 15167→18617、BG 307→386（`bg_mode=audio`）。`SSOT_CATCHUP` で target は進み displayed は fallback。talkover 直後。G1m の残骸 `first_audio` とは別。この 1 本のために sync は触るな
+- 子の Hold 理由は不採用。体を止める（IDLE_BG_ADVANCE 廃止）のは B7 Keep に反する。REBUFFERING を短くするのは表示規則を変えず、G1m の割り込み遅延修正と混ざる。どちらも L8 に入れるな
+- 顔を進める経路は Phase 12 の idle silent PCM（図A: KNN→M0→enqueue。PLAYING を保って口を進める）。実音声開始後は STOP_ON_REAL_AUDIO。非 PLAYING は Phase 14 が last FG を固定する。ここが穴
 - B 再開するな。上下動の少ない BGV 追加は Y ずれの運用策であり、固着の代用にするな
-- 既存4本を主に使う（`204831`/`210404`/`230358`/`231910`。`204625` は数えない）。新規 5分は Gate にしない
+- 既存4本を主に使う（`204831`/`210404`/`230358`/`231910`。`204625` は数えない）。新規 5分は Gate にしない。主観テストは依頼しない
 - 方式2＋図A＋Sync SSOT。N=2。`--no-fast_inmemory`
+- 二種（子 38b9f4cf。固着 81。末尾の +1〜2 フレームは区間本体に数えない）。種1＝idle silent 停止かつ shown_fg を超える新しい FG が無い: 25本/164s。種2＝より新しい FG index があるのに表示は凍結 index: 51本/160s。支配は件数の種2。秒数はほぼ同着。種0（区間開始時に idle silent がまだ動く）は 5本/16.5s（起動時 REBUFFERING と既知の CATCHUP 1本）
+- 種1の代表 `210404` 21:05:19（19.3s）は、歩行先に idle の待機顔 pose が 0/477。種1全体でも 4143 サンプル中 30。新しい顔生成はしない
+- 種2の代表 `231910` 23:20:14（5.2s、BUFFERING、`shown_fg=1132`、開始時最大 FG 1304）。種2のうち今の BG pose に一致するより新しい FG は 4259 サンプル中 1817。一致が無いサンプルは Phase 14 の凍結のまま
+- 最小修正: `scripts/live_runtime/run_virtualcam_persistent.py`。非 PLAYING かつ `b3_bg_mode=seq` かつ `--idle_hold` のとき、凍結 `target_frame` より新しい absolute pose の FG が今の `bg_pos` に既にあればそのファイルを出す。PLAYING 分岐と `SSOT_CATCHUP` は非触。音声時計は動かさない。BG の順次再生は維持
 
-**スコープ（子）:**
-1. 既存4本で固着区間を指紋化（player state／VC `audio_ms`／`shown_fg`／待機 BG が進んでいるか）
-2. 指紋が取れたら最小修正。取れなければ Hold（推測実装するな）
-3. 親向けサマリーのみ
+**スコープ（実施済）:**
+1. 既存4本の固着区間を種1と種2に分けた。支配は件数の種2
+2. 種2は表示選択だけ。BG の順次再生は維持。新しい顔生成はしていない
 
 **スコープ外（L8 禁止）:**
 - G1m の割り込み→PLAYING 遅延の修正、G1hf ゲート、E1d、talkover 本体作り直し
 - 図A、ジッタ延長、N↑、音声先行 enqueue、B 再開、低上下 BGV 差し替え
+- IDLE_BG_ADVANCE 廃止、REBUFFERING 短縮、sync 変更（CATCHUP の 1 本を含む）
 - 二重 Live、Voizard、evt_voice 音つぶれ
 - `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
 - `in/*.txt`・logs を git に入れるな
 
-**Pass 基準（計測が先。修正は指紋後。Keep は親）:**
-- [ ] 固着区間の指紋が表になっている（または取れず Hold）
-- [ ] B / 低上下 BGV 代用をしていない
-- [ ] G1hf / E1d / 図A 非触
-- [ ] 親向けサマリーのみ。新規 5分未実施と明記してよい
+**Pass 基準:**
+- [x] 固着区間の指紋が表になっている（採用。Hold 理由は不採用）
+- [x] 固着区間が二種に分かれ、支配種が表になっている（件数は種2。秒数はほぼ同着）
+- [x] 種2の表示選択だけ（`run_virtualcam_persistent.py`）。種1は pose 一致の FG がほぼ無く、新しい顔は足していない
+- [x] B / 低上下 BGV 代用をしていない。IDLE_BG_ADVANCE を止めていない。sync を変えていない
+- [x] G1hf / E1d / 図A 非触
+- [x] 親向けサマリーのみ。新規 5分未実施（Gate にしない）
+
+**親判定（2026-09-23）:**
+- **Pass-with-note。** 支配は件数の種2。表示選択は非 PLAYING の seq BG に限る。PLAYING と CATCHUP は非触
+- 残る種1（164s。代表 19.3s）は Fail にしない。歩行先に既存の待機顔がほぼ無い。新しい顔生成も、体を止めることも、REBUFFERING 短縮も、この Phase に入れない
+- Fail にしない: 新規 5分未実施。主観テスト未実施。秒数が種1とほぼ同着であること
+- Keep All（`run_virtualcam_persistent.py`＋PROGRESS。tag `phase-l8-pass`）は **親が実施**。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
+- 今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。Voizard は保留。この通で子は出さない）
 
 ### 記録のみ（Phase にするな）
 
@@ -3917,7 +3935,7 @@
 | E1d | mute 中は VAD が activity_start/end を送らない | `pass` | 2026-09-21（Pass-with-note。mute continue を VAD 前へ。Keep All 実施）。2026-09-22 確認4本 4/4。1007 なし |
 | G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | `pass` | 2026-09-22（Pass-with-note。stale PLAYING は投入。本物 discard 残。Keep All 実施）。ゲート確認4本（投入後無音は別件） |
 | G1m | 割り込み投入→反映の計測（実装なし） | `pass` | 2026-09-23（Pass-with-note。sent 19。主因=システム。Keep All 実施） |
-| L8 | 待機顔固着（BUFFERING＋last FG） | `pending` | —（新親。計測→修正。B 再開ではない） |
+| L8 | 待機顔固着（BUFFERING＋last FG） | `pass` | 2026-09-23（Pass-with-note。種2の表示選択。種1の秒は残る。Keep All 実施） |
 | （backlog） | EN-DB1 knn GT 穴（id6=0 / id4=1） | — | Hold の前提ではない。DB 再作成時 |
 | （backlog） | angry `leftdown` / `rightup` 欠 | — | 資産追加時は `_` なし。今は捏造しない |
 | （backlog） | EN 顔上下動時 BGV↔M0 ズレ | — | B 残差の EN 再発。EN-DUR2 T6 / Z1 でも観察。今は再開しない |
@@ -4844,3 +4862,5 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-23 | Phase G1m Pass-with-note。sent 19。主因=システム。ゲート否定。コードなし。Keep All（PROGRESS のみ。tag `phase-g1m-pass`）は親が実施。main FF せず。本線=L8。L8 子プロンプト発行 |
 | 2026-09-23 | G1m Keep All 確認（`2f7b321` / `phase-g1m-pass`）。main FF せず。本線=L8。L8 子プロンプト発行 |
 | 2026-09-23 | この親は閉じる。L8 は新親。今の本線=なし。この通で子は出さない。G1m Keep（`2f7b321` / `phase-g1m-pass`）は直さない。tag し直さず。main FF せず |
+| 2026-09-23 | L8 計測採用（子 38b9f4cf。コードなし。新規5分未実施）。固着あり。本体は非 PLAYING で BG だけ進み last FG 固定。Hold 理由は不採用。Pass/Keep しない。L8 は閉じない。続行は二種分類。main FF せず |
+| 2026-09-23 | Phase L8 Pass-with-note。種2が件数で支配（51本/160s。種1は25本/164s）。非 PLAYING の seq BG で pose 一致のより新しい FG を表示。種1の代表は表示が変わらない。新規5分未実施は Gate ではない。Keep All（virtualcam＋PROGRESS。tag `phase-l8-pass`）は親が実施。main FF せず。今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。Voizard は保留）。この通で子は出さない |
