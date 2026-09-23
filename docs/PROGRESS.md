@@ -1449,15 +1449,15 @@
 | G1m | 割り込み投入→反映の計測（実装なし） | `pass` | 2026-09-23（Pass-with-note。sent 19。主因=システム。ゲート否定。Keep All 実施） |
 | L8 | 待機顔固着（BUFFERING＋last FG） | `pass` | 2026-09-23（Pass-with-note。種2の表示選択。種1の秒は残る。Keep All `5878c0e` / `phase-l8-pass`。Fail に戻すな） |
 | L8種1 | 種1の歩行先に閉口 FG があるか | `pass` | 2026-09-23（Pass-with-note。Hold。閉口一致 1123/4143。コードなし。L8 は pass のまま） |
-| 割り込み実装 | G1m のシステム主因（PLAYING に乗らない） | `pass` | 2026-09-23（Pass-with-note。Hold。コードなし。(1)(2) は遅い 13 を覆わない） |
+| 割り込み実装 | G1m のシステム主因（PLAYING に乗らない） | `in_progress` | —（分類訂正は採用。Pass ではない。枯渇後の pending を表にする。`phase-int-pass` は Pass に数えない） |
 
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** 割り込み実装は Pass-with-note（Hold。コードなし。`2bb707a` / `phase-int-pass`）。この通で子は出さない。evt_voice と Voizard は開かない。再バッファを短くする Phase は開かない。L8 は pass のまま（Fail に戻すな）。種2 Keep は維持（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`。剥がすな）。L8種1 Keep は維持（`1050b6b` / `phase-l8t1-pass`。記録=`b1e30eb`。剥がすな）。G1m 計測 Keep は維持（`2f7b321` / `phase-g1m-pass`。sent 19。主因=システム。ゲート否定。コードなし）。1123/4143 は改善量ではない。種1の19秒級は現ビルドに残る（この子は触るな。放置確定にもするな。解くのは別チケット）。今開かない: 歩行 BG への pose 向け直し、PCM 無し描画、evt_voice、Voizard、G1hf ゲートの改変。E1d=`f08305b` / G1hf=`2623a38`。二重 Keep するな。tag し直すな。作業点=`feature/battle-wall-clock`。PROGRESS 旧記載の HEAD=`b1e30eb` は L8種1 記録。照合した実 HEAD=`9037bab`（指名記録。`b1e30eb` の上。戻すな）。新ブランチ禁止。main FF しない（W1hf/L3–L8/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf/G1m と D1 は載せない。L8 / L8種1 / 割り込み実装も今は載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。Discord 5分を新しい Gate にするな。主観テストは依頼しない。
+- **今の本線 = 割り込み実装（分類訂正のあと。Pass ではない。枯渇から復帰までを表にする）。** 子 9cf4c6b9 に続行を1本出す。新親へ移さない。`2bb707a` / `phase-int-pass` は Pass に数えない。evt_voice と Voizard は開かない。再バッファ目標 240ms は変えない。L8 は pass のまま（Fail に戻すな）。種2 Keep は維持（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`。剥がすな）。L8種1 Keep は維持（`1050b6b` / `phase-l8t1-pass`。記録=`b1e30eb`。剥がすな）。G1m 計測 Keep は維持（`2f7b321` / `phase-g1m-pass`。sent 19。主因=システム。ゲート否定。コードなし）。1123/4143 は改善量ではない。種1の19秒級は現ビルドに残る（この子は触るな。放置確定にもするな。解くのは別チケット）。今開かない: 歩行 BG への pose 向け直し、PCM 無し描画、evt_voice、Voizard、G1hf ゲートの改変。E1d=`f08305b` / G1hf=`2623a38`。二重 Keep するな。tag し直すな。作業点=`feature/battle-wall-clock`。着手記録=`b4e25f8`（祖先。戻すな）。誤クローズの記録=`2bb707a` と `912315d`（Pass に数えない）。新ブランチ禁止。main FF しない（W1hf/L3–L8/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf/G1m と D1 は載せない。L8 / L8種1 / 割り込み実装も今は載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。Discord 5分を新しい Gate にするな。主観テストは依頼しない。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
-  - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済＋確認4/4）→ G1hf（Keep 済＋ゲート確認）→ G1m（Keep 済）→ L8（Keep 済。種2）→ L8種1（Keep 済。Hold）→ 割り込み実装（Keep 済。Hold）→ **次は指名待ち（evt_voice / Voizard / 再バッファ短縮は開かない）**
-  - 割り込み実装: 遅い 13 は (1)(2) に入らない。初回 PLAYING は速い。長い秒は枯渇後の再バッファ。無音の (2) は #2 のみで支配ではない。コードなし。イベント中の drop は外さない
+  - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済＋確認4/4）→ G1hf（Keep 済＋ゲート確認）→ G1m（Keep 済）→ L8（Keep 済。種2）→ L8種1（Keep 済。Hold）→ **今=割り込み実装（Pass ではない。分類訂正のあと pending の表）**
+  - 割り込み実装: 遅い 13 の初回 PLAYING は速い。長い秒は枯渇後の `rebuffer_target_ready`。再バッファ目標の初期値 240ms は初期ジッタとは別。変えるな。無音は混ぜるな。`phase-int-pass` は Pass に数えない
   - 別実施（Phase 化するな。Gate にしない）: Zoom 10分／evt_voice 音つぶれ（今回の主訴ではない。今開くな）
   - 後回し: 強制終了（tail 飛ばし。W1hf の flag+tail とは別。1007 を強制終了 Phase にするな）／last_minute 時刻可変／③連続（切断 vs 維持は未決）／⑥ AEC／D1 マージ／Q1 の NB 名前エイリアス／M3 生成パス blink 5000 揃え／YouTube／TikTok 別 I/O
   - 記録のみ（Phase にするな）: en_normal の until interrupted は `prompts_en` の 20 だけ（P1c §5 と矛盾。今やらない）。「通常会話へ戻す」は主導権中ゲートではない（control＋mic_gate=open。prompt_dir 不変）
@@ -1531,7 +1531,7 @@
 | G1m | 割り込み投入→反映の計測（実装なし） | **Pass-with-note**（2026-09-23）。sent 19。主因=システム（BUFFERING／再 clear 後に再生が乗らない）。ゲート否定。Keep All 済（`2f7b321` / `phase-g1m-pass`。PROGRESS のみ）。**main 未マージ** |
 | L8 | 待機顔固着（BUFFERING＋last FG） | **Pass-with-note**（2026-09-23）。種2が件数で支配（51本/160s。種1は25本/164s）。非 PLAYING かつ seq BG のとき、凍結 index より新しい absolute pose の FG があればそれを表示。音声時計は動かさない。種1の代表は pose 一致が無く表示は変わらない。Keep All 済（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`）。**Fail に戻すな。main 未マージ** |
 | L8種1 | 種1の歩行先に閉口 FG があるか | **Pass-with-note**（2026-09-23）。Hold。閉口かつ pose 一致は 1123/4143。過半を覆う区間は 25本中 4本で短い。代表 `210404` turn 8 は 53/477。表示も閉口 FG の追加もなし。指紋は idle silent の STOP と、歩行中に `m0_chunk_done` / `B6_POSE_BAKE` が無いところで止まる。Keep All 済（`1050b6b` / `phase-l8t1-pass`。PROGRESS のみ）。L8 は pass のまま。**main 未マージ** |
-| 割り込み実装 | G1m のシステム主因（PLAYING に乗らない） | **Pass-with-note**（2026-09-23）。Hold。コードなし。遅い 13 は (1) 0・(2) 0。初回 PLAYING は live からおおむね 1 秒以内。G1m の 4.3–38.6s は枯渇後の `rebuffer_target_ready`。無音の (2) は `231910` #2 のみ。Keep All 済（`2bb707a` / `phase-int-pass`。PROGRESS のみ）。G1m / L8 / L8種1 の Keep は維持。**main 未マージ** |
+| 割り込み実装 | G1m のシステム主因（PLAYING に乗らない） | **in_progress**（2026-09-24。子 9cf4c6b9 の Hold は分類訂正として採用。Pass ではない。コードなし。遅い 13 の長い秒は枯渇後の `rebuffer_target_ready`。続行は pending_ms と enqueue_done の表。`2bb707a` / `phase-int-pass` は Pass に数えない） |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom/Discord で使うこと。③連続。⑥ AEC。E1d に G1 を混ぜること。G1hf に E1d を混ぜること。G1m に E1d/G1hf を混ぜること。L8 に G1m の割り込み遅延修正を混ぜること。L8 で IDLE_BG_ADVANCE を止めること。L8 で REBUFFERING を短くすること。CATCHUP 1本のために sync を変えること。G1hf 再実装。虐殺短文化。番号永久決め打ち。Q1 に voizard/discord プロファイル。YouTube／TikTok 別 I/O。OBS Discord ソース。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。コードで Voizard を救うこと。主導権改変で 1007 を触ること。session_loop sleep / M0停止ゲートで 1007 を隠すこと。activity_end 新設。Live 切断を足すこと。上下動の少ない BGV を固着の代用にすること。B 再開。
 
@@ -2135,35 +2135,38 @@
 - 無音 3: (2) は `231910` #2 のみ。live 0.885s、PLAYING はその 0.8s 後。live から 10.5s で `clear_queue:event_runtime`（`evt_001`、3 秒、音声なし）と `live_pcm_drop`。次の PLAYING は live から 20.6s。支配ではない。イベント中の drop は外さない
 - #6: `first_audio` なし。次 sent まで 1.9s（G1m の窓どおり）
 - #9: live 0.823s。player JSON は 0.3s 後に PLAYING、5.6s 後に quit。G1m の「clear で PLAYING なし」は計測 Keep のまま残す。この Phase はプロセス quit を直さない
-- 最初のチャンクの `order_wait` は 0.1ms 前後。頭止めではない。枯渇後の再バッファを短くするのはこの Phase の外。コード差分なし
+- 最初のチャンクの `order_wait` は 0.1ms 前後。頭止めではない
+- 再バッファ目標の初期値は 240ms。初期ジッタとは別。この値を変えるな。再バッファを短くするな。ジッタを延ばすな
+- 分類訂正は採用（2026-09-24。子 9cf4c6b9。コードなし）。Pass ではない。`2bb707a` / `phase-int-pass` は誤クローズであり Pass に数えない
+- 無音は混ぜない。`231910` #2 は `event_runtime` clear の別件。#6 は窓 1.9s。#9 は quit。`live_pcm_drop` は外さない
 
-**スコープ（実施済）:**
-1. 遅い群と無音群を (1)(2) に分けた。遅い 13 はどちらにも入らない
-2. 一箇所に寄らないので Hold。推測実装はしていない
+**スコープ（子 9cf4c6b9 続行）:**
+1. 同じ4本の遅い 13 だけで、枯渇から `rebuffer_target_ready` までの `pending_ms` と `enqueue_done` 本数を表にする
+2. その区間の pending が目標未満のままなら供給停止。最後の `enqueue_done` と、次チャンクを止めた箇所を1つにせよ。特定できたらその最小修正だけ
+3. pending が目標以上なのに REBUFFERING のままなら、復帰条件の不具合。その箇所だけ
+4. 一箇所に寄らなければ Hold。推測で再バッファを短くするな
 
 **スコープ外（禁止）:**
-- G1hf ゲートの改変と再実装、`write_interrupt` 本体、E1d、talkover 本体の作り直し
-- 図A、ジッタ延長、N↑、音声先行 enqueue、M0 停止、再バッファ短縮
-- 通常 tail 前の clear（割り込みの clear は維持）。イベント中の `live_pcm_drop` を外すこと
-- 種1の顔固着、IDLE_BG_ADVANCE を止めること、pose 時計の付け替え、PCM 無しの顔生成
-- B 再開、低上下 BGV、sync
-- 新規5分を Gate にすること、主観テストの依頼
-- `docs/PROGRESS.md` 編集。commit / tag / Keep All（親がやる）
-- `in/*.txt`・logs を git に入れるな。docs 新ファイル。ops_zoom
+- ゲート、`write_interrupt`、E1d、talkover 本体、図A
+- 種1の19秒（放置確定にもするな。この子では触るな）、IDLE_BG_ADVANCE、pose 時計、PCM 無し描画、sync
+- 無音を混ぜること。`live_pcm_drop` を外すこと
+- 再バッファ目標 240ms の変更、ジッタ延長、N↑、音声先行 enqueue
+- 新規5分、主観テスト
+- `docs/PROGRESS.md` 編集。commit / tag / Keep All
+- `in/*.txt`・logs を git に入れるな
 
-**Pass 基準:**
-- [x] 遅い群と無音群が (1)(2) に分かれている（遅い 13 は 0/0。無音の (2) は #2 のみ）
-- [x] 支配側は特定できず Hold。コード差分なし
-- [x] ゲート / `write_interrupt` / E1d / 図A / 種1 / sync 非触
-- [x] 親向けサマリーのみ。新規 5分未実施（Gate にしない）
+**Pass 基準（表が先。Keep は親。今は Pass しない）:**
+- [x] 遅い 13 は (1)(2) ではない、という分類訂正（採用。Pass ではない）
+- [ ] 枯渇から `rebuffer_target_ready` までの `pending_ms` と `enqueue_done` 本数が表になっている
+- [ ] 供給停止か復帰条件かが一箇所に寄った最小修正、または寄らず Hold
+- [ ] 240ms を変えていない。無音を混ぜていない。種1を触っていない
+- [ ] 親向けサマリーのみ。新規 5分未実施と明記してよい
 
-**親判定（2026-09-23）:**
-- **Pass-with-note。Hold。** コードなし。G1m の play 4.3–38.6s は初回入場の反証にしない。初回入場は速い。長い秒は枯渇後の再バッファ
-- Fail にしない: (1)(2) が遅い群を覆わないこと。#2 が 1 本あること。#9 の quit。新規 5分未実施
-- 今開かない: 再バッファを短くすること。イベント中の drop を外すこと。evt_voice。Voizard。種1の本修正
-- L8 は pass のまま。種2 Keep（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`）、L8種1 Keep（`1050b6b` / `phase-l8t1-pass`）、G1m Keep（`2f7b321` / `phase-g1m-pass`）は剥がさない
-- Keep All（PROGRESS のみ。tag `phase-int-pass`）は **親が実施済**（`2bb707a`）。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
-- 今の本線=なし。次は指名待ち。この通で子は出さない
+**親判定（2026-09-24）:**
+- 分類訂正は採用。**Pass にしない。** コードは置いていない
+- `2bb707a` / `phase-int-pass` は誤って閉じた記録。Pass に数えない。G1m / L8 / L8種1 の Keep は剥がさない
+- 着手記録は `b4e25f8`。その上に `2bb707a` と `912315d` がある。戻すな。新親へ移さない
+- 今の本線=割り込み実装の続行。evt_voice と Voizard は開かない
 
 ### 記録のみ（Phase にするな）
 
@@ -4036,7 +4039,7 @@
 | G1m | 割り込み投入→反映の計測（実装なし） | `pass` | 2026-09-23（Pass-with-note。sent 19。主因=システム。Keep All 実施） |
 | L8 | 待機顔固着（BUFFERING＋last FG） | `pass` | 2026-09-23（Pass-with-note。種2の表示選択。種1の秒は残る。Keep All `5878c0e` / `phase-l8-pass`。Fail に戻すな） |
 | L8種1 | 種1の歩行先に閉口 FG があるか | `pass` | 2026-09-23（Pass-with-note。Hold。閉口一致 1123/4143。コードなし。L8 は pass のまま） |
-| 割り込み実装 | G1m のシステム主因（PLAYING に乗らない） | `pass` | 2026-09-23（Pass-with-note。Hold。コードなし。(1)(2) は遅い 13 を覆わない） |
+| 割り込み実装 | G1m のシステム主因（PLAYING に乗らない） | `in_progress` | —（分類訂正は採用。Pass ではない。枯渇後の pending を表にする。`phase-int-pass` は Pass に数えない） |
 | （backlog） | EN-DB1 knn GT 穴（id6=0 / id4=1） | — | Hold の前提ではない。DB 再作成時 |
 | （backlog） | angry `leftdown` / `rightup` 欠 | — | 資産追加時は `_` なし。今は捏造しない |
 | （backlog） | EN 顔上下動時 BGV↔M0 ズレ | — | B 残差の EN 再発。EN-DUR2 T6 / Z1 でも観察。今は再開しない |
@@ -4973,3 +4976,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-23 | HEAD 照合。PROGRESS 旧記載の `b1e30eb` は L8種1 記録。実 HEAD=`9037bab`（その上。戻さない）。本線=割り込み実装（G1m のシステム主因。別 Phase）。L8 は pass のまま。種2 / L8種1 / G1m の Keep は維持。evt_voice と Voizard は開かない。main FF せず。割り込み実装の子プロンプト発行 |
 | 2026-09-23 | Phase 割り込み実装 Pass-with-note。Hold。コードなし。遅い 13 は (1)(2) が 0。初回 PLAYING は live からおおむね 1 秒以内。G1m の 4.3–38.6s は枯渇後の再バッファ。無音の (2) は `231910` #2 のみ。再バッファ短縮もイベント中 drop 外しもしていない。Keep All（PROGRESS のみ。tag `phase-int-pass`）は親が実施。G1m / L8 / L8種1 の Keep は維持。main FF せず。今の本線=なし。この通で子は出さない |
 | 2026-09-23 | 割り込み実装 Keep All 確認（`2bb707a` / `phase-int-pass`）。G1m / L8 / L8種1 の Keep は維持。main FF せず。今の本線=なし。再バッファ短縮も evt_voice も Voizard も開かない。この通で子は出さない |
+| 2026-09-24 | 子 9cf4c6b9 の Hold は分類訂正として採用。Pass にしない。`2bb707a` / `phase-int-pass` は Pass に数えない。コードなし。本線=割り込み実装の続行（枯渇後の pending_ms と enqueue_done）。再バッファ目標 240ms は変えない。無音は混ぜない。新親へ移さない。main FF せず。同じ子に続行を出す |
