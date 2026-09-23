@@ -1453,7 +1453,7 @@
 ### Bライン申し送り（2026-08-25・main マージ済）
 
 - 運用 Keep: 方式 A／pose=BGV 絶対 index／B3hf2 sync／方式C（境スナップ）／IDLE_BG_ADVANCE／`[B6_DELTA]`（tag `phase-b7-pass` = `813c641`。main FF 済）
-- **今の本線 = なし。** L8種1 は Pass-with-note（Hold。コードなし。tag `phase-l8t1-pass`）。L8 は pass のまま（Fail に戻すな）。種2 Keep は維持（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`。剥がすな）。G1m の割り込み遅延は実装するな。evt_voice は開かない。G1m Keep All 済（`2f7b321` / `phase-g1m-pass`。sent 19。主因=システム。ゲート否定。コードなし）。E1d=`f08305b` / G1hf=`2623a38`。二重 Keep するな。tag し直すな。Voizard は保留（Keep しない。本線に戻すな）。作業点=`feature/battle-wall-clock`。起点=`c15dfa7`（戻すな）。新ブランチ禁止。main FF しない（W1hf/L3–L8/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf/G1m と D1 は載せない。L8 / L8種1 も載せない。Voizard も載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。Discord 5分を新しい Gate にするな。主観テストは依頼しない。この通で子は出さない。
+- **今の本線 = なし。** L8種1 は Pass-with-note（Hold。コードなし。`1050b6b` / `phase-l8t1-pass`）。L8 は pass のまま（Fail に戻すな）。種2 Keep は維持（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`。剥がすな）。G1m の割り込み遅延は実装するな。evt_voice は開かない。G1m Keep All 済（`2f7b321` / `phase-g1m-pass`。sent 19。主因=システム。ゲート否定。コードなし）。E1d=`f08305b` / G1hf=`2623a38`。二重 Keep するな。tag し直すな。Voizard は保留（Keep しない。本線に戻すな）。作業点=`feature/battle-wall-clock`。起点=`c15dfa7`（戻すな）。新ブランチ禁止。main FF しない（W1hf/L3–L8/C1/OS5/D2/P1c/D3/X1c/Z3/E1c/E1d/G1hf/G1m と D1 は載せない。L8 / L8種1 も載せない。Voizard も載せない）。ops_zoom 非触。docs 新ファイルこの Phase に入れない。Discord 5分を新しい Gate にするな。主観テストは依頼しない。この通で子は出さない。
 - **残件（今実装するな。チャット要約で新 SSOT を作るな）:**
   - 順: Z3（Keep 済）→ Voizard（保留。指名まで再開するな）→ E1c（Keep 済）→ E1d（Keep 済＋確認4/4）→ G1hf（Keep 済＋ゲート確認）→ G1m（Keep 済）→ L8（Keep 済。種2）→ L8種1（Keep 済。Hold）→ **次候補＝evt_voice 音つぶれ（指名待ち。今開くな）**
   - L8: 種2は Pass-with-note のまま（非 PLAYING で pose 一致のより新しい FG があれば表示。Keep を剥がすな）。種1の残りは L8種1 で Hold
@@ -1530,7 +1530,7 @@
 | G1hf | 「今すぐ割り込め」偽 PLAYING／1回限り | **Pass-with-note**（2026-09-22）。同一ブランチ。stale PLAYING は投入。本物 PLAYING discard は残す。Keep All 済（`2623a38` / `phase-g1hf-pass`）。**ゲート確認 Pass-with-note（2026-09-22。discard/投入は耳どおり。投入後無音は別件）**。**main 未マージ** |
 | G1m | 割り込み投入→反映の計測（実装なし） | **Pass-with-note**（2026-09-23）。sent 19。主因=システム（BUFFERING／再 clear 後に再生が乗らない）。ゲート否定。Keep All 済（`2f7b321` / `phase-g1m-pass`。PROGRESS のみ）。**main 未マージ** |
 | L8 | 待機顔固着（BUFFERING＋last FG） | **Pass-with-note**（2026-09-23）。種2が件数で支配（51本/160s。種1は25本/164s）。非 PLAYING かつ seq BG のとき、凍結 index より新しい absolute pose の FG があればそれを表示。音声時計は動かさない。種1の代表は pose 一致が無く表示は変わらない。Keep All 済（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`）。**Fail に戻すな。main 未マージ** |
-| L8種1 | 種1の歩行先に閉口 FG があるか | **Pass-with-note**（2026-09-23）。Hold。閉口かつ pose 一致は 1123/4143。過半を覆う区間は 25本中 4本で短い。代表 `210404` turn 8 は 53/477。表示も閉口 FG の追加もなし。指紋は idle silent の STOP と、歩行中に `m0_chunk_done` / `B6_POSE_BAKE` が無いところで止まる。Keep All 済（PROGRESS のみ。tag `phase-l8t1-pass`）。L8 は pass のまま。**main 未マージ** |
+| L8種1 | 種1の歩行先に閉口 FG があるか | **Pass-with-note**（2026-09-23）。Hold。閉口かつ pose 一致は 1123/4143。過半を覆う区間は 25本中 4本で短い。代表 `210404` turn 8 は 53/477。表示も閉口 FG の追加もなし。指紋は idle silent の STOP と、歩行中に `m0_chunk_done` / `B6_POSE_BAKE` が無いところで止まる。Keep All 済（`1050b6b` / `phase-l8t1-pass`。PROGRESS のみ）。L8 は pass のまま。**main 未マージ** |
 
 出さない: 二重 Live 自己対戦。B8／貼り／口−音／Colab／N↑／ジッタ延長／session_loop ミックス／DSP／Speex。D1 の main マージ。ops_zoom 全文再発行。口 talkover ゲート。主導権 mute+interrupt を Zoom/Discord で使うこと。③連続。⑥ AEC。E1d に G1 を混ぜること。G1hf に E1d を混ぜること。G1m に E1d/G1hf を混ぜること。L8 に G1m の割り込み遅延修正を混ぜること。L8 で IDLE_BG_ADVANCE を止めること。L8 で REBUFFERING を短くすること。CATCHUP 1本のために sync を変えること。G1hf 再実装。虐殺短文化。番号永久決め打ち。Q1 に voizard/discord プロファイル。YouTube／TikTok 別 I/O。OBS Discord ソース。20 改稿。M3 blink 5000 揃え。10分 Gate。main FF。コードで Voizard を救うこと。主導権改変で 1007 を触ること。session_loop sleep / M0停止ゲートで 1007 を隠すこと。activity_end 新設。Live 切断を足すこと。上下動の少ない BGV を固着の代用にすること。B 再開。
 
@@ -2111,7 +2111,7 @@
 - **Pass-with-note。Hold。** コードなし
 - Fail にしない: 1123/4143 がゼロではないこと。新規 5分未実施。主観テスト未実施
 - L8 は pass のまま。種2 Keep（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`）は剥がさない
-- Keep All（PROGRESS のみ。tag `phase-l8t1-pass`）は **親が実施**。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
+- Keep All（PROGRESS のみ。tag `phase-l8t1-pass`）は **親が実施済**（`1050b6b`）。`in/*.txt`・logs は入れない。docs 新ファイルなし。**main 未マージ**
 - 今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。今開くな。Voizard は保留。この通で子は出さない）
 
 ### 記録のみ（Phase にするな）
@@ -4916,3 +4916,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-23 | L8 Keep All 確認（`5878c0e` / `phase-l8-pass`。記録=`c15dfa7`）。main FF せず。今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。Voizard は保留）。この通で子は出さない |
 | 2026-09-23 | 本線=L8種1（種1の歩行先の閉口 FG。計測が先）。L8 は pass のまま（Fail に戻さない）。種2 Keep は維持。evt_voice は開かない。Voizard は保留。G1m 遅延は実装しない。main FF せず。L8種1 子プロンプト発行 |
 | 2026-09-23 | Phase L8種1 Pass-with-note。Hold。閉口かつ pose 一致は 1123/4143。表示も閉口 FG の追加もなし。コードなし。L8 は pass のまま。種2 Keep は維持。Keep All（PROGRESS のみ。tag `phase-l8t1-pass`）は親が実施。main FF せず。今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。今開くな。Voizard は保留）。この通で子は出さない |
+| 2026-09-23 | L8種1 Keep All 確認（`1050b6b` / `phase-l8t1-pass`）。L8 は pass のまま。種2 Keep（`5878c0e` / `phase-l8-pass`）は維持。main FF せず。今の本線=なし。次候補＝evt_voice 音つぶれ（指名待ち。今開くな。Voizard は保留）。この通で子は出さない |
