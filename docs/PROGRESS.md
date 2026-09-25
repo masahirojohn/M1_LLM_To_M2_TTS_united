@@ -2201,6 +2201,7 @@
 - 新しい現象（経過観察。1回だけでは断定しない。同じ傾向が続くときだけ原因究明）: FG が無く BGV の顔がむき出しになること、と音の詰まり。2回目と3回目。3回目は、自分のターンの終了間際から、相手ターンの最初に寄っていた。リップシンクの途中（PLAYING で本番が鳴っているあいだ）に無音を player へ積むことは、第一仮説にしない。無音を積むのは本番枯渇後の REBUFFERING から
 - 今開かない: 多BGV（3本ループ）。M3.5 に機能がある前提でも、むき出しの観察が終わるまでコマンドを変えない。Voicemod（Voizard は保留のまま戻さない。Voicemod は別製品の耳テスト。観察中に出側へ挟まない）。OBS への Discord 録画は人間テストの前の準備（M1 の描画は変えない。OBS Discord ソースをパイプライン改修として開かない）。evt_voice、240ms 変更、main FF、N↑、ジッタ延長
 - 2026-09-25: 未コミットの virtualcam 差分は、非 PLAYING（BUFFERING / REBUFFERING）で最後の FG を残す動作を、顔を外して BGV を出す動作に変えていた。種1既存絵（`a01fbd5` / `phase-l8t1b-pass`）で禁止した「last FG を外す」変更。主観は `sess_discord_5min_en_subj_20260925_141521` と `_142616`。両方ともイベント投入で 5 分完走。顔の固着は無し。待機中の BGV むき出しが非常に多い。`shown_fg=-1` は BUFFERING と REBUFFERING だけ。PLAYING は 0。`141521` は BUFFERING 177、REBUFFERING 146、`RESUME_AFTER_REAL` 3。`142616` は BUFFERING 154、REBUFFERING 165、`RESUME_AFTER_REAL` 2。virtualcam の未コミット path1（非 PLAYING で last FG を外す）は作業ツリーから戻した。idle silent 再開は未コミットのまま。未 Keep
+- 主観（Gate にしない。2026-09-25）: `sess_discord_5min_en_subj_20260925_145546`。5分1本。イベント完走。BGV の顔のむき出しはほぼ無し。顔の固着は無し。一瞬止まったかもしれないが 1 秒未満。他に目立った点は無し。ログ: `shown_fg=-1` は 0（`141521` は 323、`142616` は 319）。`RESUME_AFTER_REAL` は 5。`STOP_ON_REAL_AUDIO` は 43。再開差分が入った実行である。割り込み送信は 3。原因追いは再開しない。再開差分の Keep はユーザーが指名するまでしない
 
 ### 当面の非本線（今は実装させない）
 
@@ -5012,3 +5013,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-24 | 種1既存絵 Hold（子 ebbd6b1c。コードなし）。BGV f100 は緑幕と landmark。閉口 FG は 0/1582。`mouth_close` 33 bin は代用にしない。19秒は残る。放置確定にしない。Keep All（PROGRESS のみ。`a01fbd5` / `phase-l8t1b-pass`）は親が実施。main FF せず。本線=種1の idle silent 再開。子を1本出す |
 | 2026-09-24 | 将来課題の記録のみ。本線は動かさない。子は出さない。commit / tag / Keep しない。Discord 5分 `214215` は Gate ではない。待機固着はこの範囲では無し。`RESUME_AFTER_REAL` 3回（13.3秒が1回）。19秒級は未解決。割り込み3回は直前 `talkover_cut_in`。原因追いは再開しない。むき出しと音の詰まりは2回目と3回目。経過観察。無音を積むのは本番枯渇後の REBUFFERING から。多BGV / Voicemod / OBS Discord 録画 / evt_voice / 240ms / main FF は開かない |
 | 2026-09-25 | 非 PLAYING で last FG を外す未コミット virtualcam 差分を作業ツリーから戻した。`141521` / `142616` は 5 分完走。固着なし。むき出しが多い。`shown_fg=-1` は BUFFERING と REBUFFERING のみ。PLAYING は 0。idle silent 再開は未コミットのまま。未 Keep。tag しない。main FF せず |
+| 2026-09-25 | 記録のみ。`145546` は 5分1本。イベント完走。むき出しはほぼ無し。固着なし。1秒未満の一瞬は断定しない。`shown_fg=-1` は 0。`RESUME_AFTER_REAL` 5。`STOP_ON_REAL_AUDIO` 43。割り込み送信 3。原因追いは再開しない。再開差分は未コミット。Keep しない。main FF せず |
