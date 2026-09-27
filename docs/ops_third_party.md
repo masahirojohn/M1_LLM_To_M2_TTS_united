@@ -147,3 +147,22 @@ Discord の通話表示では、右上の三点メニューで **Show Non-Video 
 - M1 の起動コマンドは変えない。Unity Video Capture が出てから Discord のカメラをそれにする手順も従来どおり。OBS は Discord の窓を録画するだけで、M1 のコマンドには入らない。
 
 Voicemod と、M3.5 の BGV 差し替え・ループは、この節ではしない。
+
+---
+
+## 8. BGV の差し替え（1本ずつ）
+
+現行の session_loop は `--bg_video` と `--pose_json` が各1本だけ。この2引数を組で差し替える。動画と pose は必ず組。混ぜない。EN 用の別パスは作らない。`with1.mp4` と `pose_timeline_final_with1_4.json` は残す。上書きしない。M1 の他の起動引数は変えない。device 番号は再クエリ。ops_zoom の合格コマンド全文は写さない。
+
+尺は pose.json の最終 `t_ms`。サンプル間隔は 40ms。動画の長さは別に取らない。
+
+- `05052`: 最終 `t_ms` は 26960
+- `040124`: 最終 `t_ms` は 35760
+
+3本ループは Hold。session_loop の起動引数に複数本を渡すフラグは無い。フラグは足さない。M3.5 に複数ループがあっても、session_loop の起動引数にその指定が無いのでループはしない。動作確認の起動はしない。
+
+差し替える2引数:
+
+- 現行: `--bg_video C:\dev\M3.5_final\in\with1.mp4` と `--pose_json C:\dev\M0_session_renderer_final_1\timelines\pose\pose_timeline_final_with1_4.json`
+- 追加: `--bg_video C:\dev\M3.5_final\in\05052.mp4` と `--pose_json C:\dev\M0_session_renderer_final_1\timelines\pose\pose_timeline_05052.json`
+- 追加: `--bg_video C:\dev\M3.5_final\in\040124.mp4` と `--pose_json C:\dev\M0_session_renderer_final_1\timelines\pose\pose_timeline_040124.json`
