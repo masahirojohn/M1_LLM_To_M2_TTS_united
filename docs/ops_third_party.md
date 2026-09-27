@@ -89,7 +89,7 @@ JP Zoom コマンド本体のその他フラグは `docs/ops_zoom_third_party.md
 - `--m3_repo_root C:\dev\M3_Live_API_1_english`
 - `--m0_repo_root C:\dev\M0_session_renderer_final_1_english`
 
-pose / bg / m35 は **JP 絶対パスのまま**（ops_zoom JP コマンドの `--pose_json` / `--bg_video` / `--m35_repo_root` を変えない）。口スプライトだけ M0 EN。
+`--m35_repo_root` と BGV の mp4 は言語で分けない。mp4 は `C:\dev\M3.5_final\in\`。`--pose_json` は EN では `C:\dev\M0_session_renderer_final_1_english\timelines\pose\` の絶対パス。口スプライトは M0 EN。
 
 | `--prompt_dir` | 用途 |
 | --- | --- |
@@ -150,19 +150,18 @@ Voicemod と、M3.5 の BGV 差し替え・ループは、この節ではしな�
 
 ---
 
-## 8. BGV の差し替え（1本ずつ）
+## 8. BGV（1本と、ランダムループ）
 
-現行の session_loop は `--bg_video` と `--pose_json` が各1本だけ。この2引数を組で差し替える。動画と pose は必ず組。混ぜない。EN 用の別パスは作らない。`with1.mp4` と `pose_timeline_final_with1_4.json` は残す。上書きしない。M1 の他の起動引数は変えない。device 番号は再クエリ。ops_zoom の合格コマンド全文は写さない。
+実運用の基本は EN。`--m0_repo_root C:\dev\M0_session_renderer_final_1_english`。BGV の mp4 は `C:\dev\M3.5_final\in\` のまま。言語では分けない。pose の EN パスは english リポ。JP の原本は残す。固定順の3本ループは撤回。device 番号は再クエリ。ops_zoom の合格コマンド全文は写さない。動作確認の起動はしない。
 
-尺は pose.json の最終 `t_ms`。サンプル間隔は 40ms。動画の長さは別に取らない。
+尺は pose.json の最終 `t_ms`。サンプル間隔は 40ms。動画の長さは別に取らない。`05052` の最終 `t_ms` は 26960。`040124` は 35760。動画と pose は組。混ぜない。
 
-- `05052`: 最終 `t_ms` は 26960
-- `040124`: 最終 `t_ms` は 35760
+1本は、`--bg_video` と `--pose_json` を組で1本だけ渡す。
 
-3本ループは Hold。session_loop の起動引数に複数本を渡すフラグは無い。フラグは足さない。M3.5 に複数ループがあっても、session_loop の起動引数にその指定が無いのでループはしない。動作確認の起動はしない。
+- `--bg_video C:\dev\M3.5_final\in\with1.mp4` `--pose_json C:\dev\M0_session_renderer_final_1_english\timelines\pose\pose_timeline_final_with1_4.json`
+- `--bg_video C:\dev\M3.5_final\in\05052.mp4` `--pose_json C:\dev\M0_session_renderer_final_1_english\timelines\pose\pose_timeline_05052.json`
+- `--bg_video C:\dev\M3.5_final\in\040124.mp4` `--pose_json C:\dev\M0_session_renderer_final_1_english\timelines\pose\pose_timeline_040124.json`
 
-差し替える2引数:
+複数本は固定順にしない。素材は `with1.mp4`、`05052.mp4`、`040124.mp4`。各動画は頭から再生する。終わるか、バッチと同じ滞在の抽選（30秒・3分・5分。中心は3分）で次へ移る。次の素材は直前と違うものを乱数で選ぶ。pose はその動画の組で、先頭の `t_ms` から。最後まで行ったあとも同じ抽選を続ける。本番の `audio_ms` を歩行 BG の通し番号へ付け替えない。
 
-- 現行: `--bg_video C:\dev\M3.5_final\in\with1.mp4` と `--pose_json C:\dev\M0_session_renderer_final_1\timelines\pose\pose_timeline_final_with1_4.json`
-- 追加: `--bg_video C:\dev\M3.5_final\in\05052.mp4` と `--pose_json C:\dev\M0_session_renderer_final_1\timelines\pose\pose_timeline_05052.json`
-- 追加: `--bg_video C:\dev\M3.5_final\in\040124.mp4` と `--pose_json C:\dev\M0_session_renderer_final_1\timelines\pose\pose_timeline_040124.json`
+バッチの `build_bg_playlist`（M3.5 の `bg_scheduler.py`）は、このランダム選択の既存実装である。動画の時間割りだけで、クリップごとの `pose_json` は持たない。live の `--bg_video` 1本には繋がっていない。実装は未着手。別プレイヤーは作らない。フラグ名は新規に発明しない。
