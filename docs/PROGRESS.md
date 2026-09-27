@@ -2203,6 +2203,7 @@
 - 2026-09-25: 未コミットの virtualcam 差分は、非 PLAYING（BUFFERING / REBUFFERING）で最後の FG を残す動作を、顔を外して BGV を出す動作に変えていた。種1既存絵（`a01fbd5` / `phase-l8t1b-pass`）で禁止した「last FG を外す」変更。主観は `sess_discord_5min_en_subj_20260925_141521` と `_142616`。両方ともイベント投入で 5 分完走。顔の固着は無し。待機中の BGV むき出しが非常に多い。`shown_fg=-1` は BUFFERING と REBUFFERING だけ。PLAYING は 0。`141521` は BUFFERING 177、REBUFFERING 146、`RESUME_AFTER_REAL` 3。`142616` は BUFFERING 154、REBUFFERING 165、`RESUME_AFTER_REAL` 2。virtualcam の未コミット path1（非 PLAYING で last FG を外す）は作業ツリーから戻した。idle silent 再開は未コミットのまま。未 Keep
 - 主観（Gate にしない。2026-09-25）: `sess_discord_5min_en_subj_20260925_145546`。5分1本。イベント完走。BGV の顔のむき出しはほぼ無し。顔の固着は無し。一瞬止まったかもしれないが 1 秒未満。他に目立った点は無し。ログ: `shown_fg=-1` は 0（`141521` は 323、`142616` は 319）。`RESUME_AFTER_REAL` は 5。`STOP_ON_REAL_AUDIO` は 43。再開差分が入った実行である。割り込み送信は 3。原因追いは再開しない。再開差分の Keep はユーザーが指名するまでしない
 - ①の手順を ops_third_party.md に足した。②③は未着手。idle silent 再開は未コミットのまま
+- §7 に discord シーンの実運用を追記した。②③は未着手
 
 ### 当面の非本線（今は実装させない）
 
@@ -5016,3 +5017,4 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-25 | 非 PLAYING で last FG を外す未コミット virtualcam 差分を作業ツリーから戻した。`141521` / `142616` は 5 分完走。固着なし。むき出しが多い。`shown_fg=-1` は BUFFERING と REBUFFERING のみ。PLAYING は 0。idle silent 再開は未コミットのまま。未 Keep。tag しない。main FF せず |
 | 2026-09-25 | 記録のみ。`145546` は 5分1本。イベント完走。むき出しはほぼ無し。固着なし。1秒未満の一瞬は断定しない。`shown_fg=-1` は 0。`RESUME_AFTER_REAL` 5。`STOP_ON_REAL_AUDIO` 43。割り込み送信 3。原因追いは再開しない。再開差分は未コミット。Keep しない。main FF せず |
 | 2026-09-27 | ①の手順を ops_third_party.md に足した。②③は未着手。idle silent 再開は未コミットのまま |
+| 2026-09-27 | §7 に discord シーンの実運用を追記した。②③は未着手 |
