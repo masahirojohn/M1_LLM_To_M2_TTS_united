@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import random
+import time
 from pathlib import Path
 
 
@@ -35,6 +37,22 @@ FALLBACK_NORMAL_CONVERSATION = (
     "通常会話へ戻れ。相手の話を聞いて自然に短く返答しろ。"
 )
 
+RAGE_PROMPT_DIR_NAME = "prompts_en_rage"
+RAGE_SAY_EXACTLY = "この文をそのまま言え"
+RAGE_SAY_ONLY_THIS = "その1文以外を言うな。"
+RAGE_OPENING_HEADING = "### 3. EXACT SESSION OPENING"
+# Follow-up idle. Fresh roast or next topic. Not the opening, not a silence call-out.
+RAGE_IDLE_CONTINUE = (
+    "Continue with one fresh challenge, roast, or the next topic."
+)
+RAGE_INTERRUPT_LINES = (
+    "Is that the best you can do? Entertain me.",
+    "Come on, give me something better than that.",
+    "You're gonna have to try a lot harder than that.",
+    "Is that the best your brain can come up with? Try harder.",
+    "What on earth are you talking about? Are you out of your mind?",
+)
+
 
 def read_prompt_dir_text(prompt_dir: Path | str | None, name: str) -> str | None:
     if prompt_dir is None:
@@ -66,10 +84,132 @@ def format_named_template(template: str, raw_text: str) -> str:
     return raw
 
 
+def _is_prompts_en_rage(prompt_dir: Path | str | None) -> bool:
+    if prompt_dir is None:
+        return False
+    return Path(prompt_dir).name == RAGE_PROMPT_DIR_NAME
+
+
+def rage_session_opening_from_prompt_dir(prompt_dir: Path | str) -> str:
+    """### 3 quoted opening, newline joined with a space. File text is not rewritten."""
+    path = Path(prompt_dir) / "20_normal_prompt.txt"
+    text = path.read_text(encoding="utf-8-sig")
+    idx = text.find(RAGE_OPENING_HEADING)
+    if idx < 0:
+        raise ValueError(f"missing {RAGE_OPENING_HEADING} in {path}")
+    rest = text[idx:]
+    q1 = rest.find('"')
+    q2 = rest.find('"', q1 + 1)
+    if q1 < 0 or q2 < 0:
+        raise ValueError(f"missing opening quotes in {path}")
+    lines = [ln.strip() for ln in rest[q1 + 1 : q2].splitlines() if ln.strip()]
+    return " ".join(lines)
+
+
+def _generic_idle_client_text(raw_text: str | None) -> str:
+    raw = str(raw_text or "").strip()
+    if not raw:
+        raw = "ユーザーがしばらく無言です。自然に短く話しかけてください。"
+    if raw.startswith("【アイドル発話】"):
+        return raw
+    return f"【アイドル発話】{raw}"
+
+
+def resolve_idle_client_text(
+    prompt_dir: Path | str | None,
+    raw_text: str | None,
+    *,
+    first_turn: bool,
+) -> str:
+    """Client text for idle fire.
+
+    Rage first turn uses the same generic idle client text as the answerer
+    success case. The words to speak stay in the system prompt, once.
+    Later rage idle is a fresh roast, not that opening and not a silence poke.
+    """
+    if _is_prompts_en_rage(prompt_dir):
+        if first_turn:
+            return _generic_idle_client_text(None)
+        return RAGE_IDLE_CONTINUE
+    return _generic_idle_client_text(raw_text)
+
+
+def rage_skip_playback_barge(
+    prompt_dir: Path | str | None,
+    *,
+    cut_in_set: bool,
+) -> bool:
+    """Rage button turn: do not cancel receive while the opponent is still talking.
+
+    Other prompt dirs keep the playback barge watch.
+    """
+    return bool(cut_in_set) and _is_prompts_en_rage(prompt_dir)
+
+
+def rage_interrupt_click_ns(prompt_dir: Path | str | None) -> int | None:
+    """Per-click token so a rage rewrite is a new file event. Other dirs: none."""
+    if not _is_prompts_en_rage(prompt_dir):
+        return None
+    return time.time_ns()
+
+
+def interrupt_file_poll_is_new(
+    *,
+    mtime: float,
+    raw: str,
+    last_mtime: float,
+    last_raw: str,
+    prompt_dir: Path | str | None,
+) -> bool:
+    """Whether this poll should apply the interrupt file.
+
+    Non-rage stays mtime-only. Rage also applies when the body changed
+    without an mtime bump (same text rewritten after the file was cleared,
+    or a new click token).
+    """
+    if mtime > last_mtime:
+        return True
+    if _is_prompts_en_rage(prompt_dir) and raw != last_raw:
+        return True
+    return False
+
+
+def rage_interrupt_spoken_line(prompt: str) -> str:
+    marker = f"{RAGE_SAY_EXACTLY}: "
+    start = prompt.find(marker)
+    if start < 0:
+        return ""
+    return prompt[start + len(marker) :].splitlines()[0].strip()
+
+
+def _format_rage_interrupt_prompt(
+    prompt_dir: Path | str | None,
+    *,
+    line: str | None = None,
+) -> tuple[str, str]:
+    _, source = resolve_prompt_dir_text(
+        prompt_dir,
+        INTERRUPT_PROMPT_FILE,
+        FALLBACK_INTERRUPT_PROMPT,
+    )
+    chosen = line if line in RAGE_INTERRUPT_LINES else random.choice(RAGE_INTERRUPT_LINES)
+    # Live file body is not copied in. Spoken text is `chosen` only.
+    return (
+        "Do not answer the other audio in this turn. "
+        "Your entire spoken reply is the following line and nothing else.\n"
+        f"{RAGE_SAY_EXACTLY}: {chosen}\n"
+        f"{RAGE_SAY_ONLY_THIS}"
+    ), source
+
+
 def format_battle_interrupt_prompt(
     raw_text: str,
     prompt_dir: Path | str | None = None,
+    *,
+    line: str | None = None,
 ) -> tuple[str, str]:
+    if _is_prompts_en_rage(prompt_dir):
+        return _format_rage_interrupt_prompt(prompt_dir, line=line)
     template, source = resolve_prompt_dir_text(
         prompt_dir,
         INTERRUPT_PROMPT_FILE,
@@ -94,6 +234,8 @@ def format_battle_interrupt_reserve_prompt(
     raw_text: str,
     prompt_dir: Path | str | None = None,
 ) -> tuple[str, str]:
+    if _is_prompts_en_rage(prompt_dir):
+        return _format_rage_interrupt_prompt(prompt_dir)
     loaded = read_prompt_dir_text(prompt_dir, INTERRUPT_RESERVE_WRAP_FILE)
     if loaded is None:
         template, source = resolve_prompt_dir_text(

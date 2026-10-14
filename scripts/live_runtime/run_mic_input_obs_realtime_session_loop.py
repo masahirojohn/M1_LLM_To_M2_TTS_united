@@ -69,6 +69,9 @@ from prompt_dir_runtime_texts import (
     format_battle_control_prompt,
     format_battle_interrupt_prompt,
     format_battle_interrupt_reserve_prompt,
+    interrupt_file_poll_is_new,
+    rage_skip_playback_barge,
+    resolve_idle_client_text,
     resolve_last_minute_control_text,
 )
 from audio_device_name_query import bind_audio_route_or_refuse
@@ -1143,6 +1146,7 @@ async def _send_mic_once(
     turn_state: dict[str, Any] | None = None,
     cut_in_on_user_voice: bool = False,
     wall_clock_abort_event: Any | None = None,
+    prompt_dir: Path | None = None,
 ) -> int:
     """
     Mic PCM を Live API へ送信する。
@@ -1447,14 +1451,16 @@ async def _send_mic_once(
                                 if blocked or now_perf < cooldown_until:
                                     idle_anchor_perf = now_perf
                                 elif (now_perf - idle_anchor_perf) >= idle_s:
-                                    prompt = _build_idle_utterance_prompt(
-                                        idle_utterance_prompt
-                                    )
                                     # I1b candidate A: first turn only
                                     # activity_start → silent PCM (≥min_voice) →
                                     # activity_end → text. After-convo stays text-only.
                                     first_turn_prime = (
                                         int(turn_no) == 1 and not activity_started
+                                    )
+                                    prompt = resolve_idle_client_text(
+                                        prompt_dir,
+                                        idle_utterance_prompt,
+                                        first_turn=first_turn_prime,
                                     )
                                     print(
                                         "[idle_utterance][fire]",
@@ -1624,12 +1630,7 @@ async def _send_mic_once(
 
 def _build_idle_utterance_prompt(raw_text: str | None = None) -> str:
     """Phase I1: client-text prompt for proactive AI speech (no activity signals)."""
-    raw = str(raw_text or "").strip()
-    if not raw:
-        raw = "ユーザーがしばらく無言です。自然に短く話しかけてください。"
-    if raw.startswith("【アイドル発話】"):
-        return raw
-    return f"【アイドル発話】{raw}"
+    return resolve_idle_client_text(None, raw_text, first_turn=False)
 
 
 # --- [ADD] Battle Runtime: admin CLI interrupt helpers ---
@@ -2401,15 +2402,17 @@ def _start_battle_interrupt_file_thread(
     poll_s: float,
     immediate_q: asyncio.Queue[str] | None = None,
     immediate_send: bool = False,
+    prompt_dir: Path | None = None,
 ) -> Thread:
     path = Path(path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.touch(exist_ok=True)
 
     last_mtime = 0.0
+    last_raw = ""
 
     def _target() -> None:
-        nonlocal last_mtime
+        nonlocal last_mtime, last_raw
 
         print(
             f"[battle_interrupt][file_ready] path={path} poll_s={float(poll_s):.3f}",
@@ -2421,12 +2424,6 @@ def _start_battle_interrupt_file_thread(
                 stat = path.stat()
                 mtime = float(stat.st_mtime)
 
-                if mtime <= last_mtime:
-                    time.sleep(float(poll_s))
-                    continue
-
-                last_mtime = mtime
-
                 raw = ""
                 for enc in ("utf-8-sig", "utf-8", "cp932", "utf-16"):
                     try:
@@ -2434,6 +2431,19 @@ def _start_battle_interrupt_file_thread(
                         break
                     except UnicodeDecodeError:
                         continue
+
+                if not interrupt_file_poll_is_new(
+                    mtime=mtime,
+                    raw=raw,
+                    last_mtime=last_mtime,
+                    last_raw=last_raw,
+                    prompt_dir=prompt_dir,
+                ):
+                    time.sleep(float(poll_s))
+                    continue
+
+                last_mtime = mtime
+                last_raw = raw
 
                 control = _parse_battle_interrupt_file_control(raw)
 
@@ -5138,8 +5148,13 @@ async def _receive_loop(
                         pass
 
                     if transcription_text:
+                        shown = str(transcription_text)[:160]
+                        enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+                        shown = shown.encode(enc, errors="backslashreplace").decode(
+                            enc, errors="replace"
+                        )
                         print(
-                            f"[transcription][output] {str(transcription_text)[:160]}",
+                            f"[transcription][output] {shown}",
                             flush=True,
                         )
 
@@ -7354,6 +7369,7 @@ async def _run(args: argparse.Namespace) -> int:
                 turn_state=turn_state,
                 cut_in_on_user_voice=bool(args.battle_talkover_cut_in_on_interrupt),
                 wall_clock_abort_event=wall_clock_expired,
+                prompt_dir=prompt_dir,
             )
             idle_utterance_fired = bool(mic_result_ref.get("idle_fired"))
 
@@ -7622,7 +7638,20 @@ async def _run(args: argparse.Namespace) -> int:
             barge_in_event = asyncio.Event()
             barge_watch_stop = asyncio.Event()
             barge_watch_task: asyncio.Task | None = None
-            if bool(args.battle_talkover_cut_in_on_interrupt):
+            # Rage button: opponent is still talking. Do not cancel this
+            # turn's receive before the selected line arrives.
+            skip_playback_barge = rage_skip_playback_barge(
+                prompt_dir,
+                cut_in_set=battle_talkover_cut_in_event.is_set(),
+            )
+            if skip_playback_barge:
+                print(
+                    "[battle_talkover][barge_watch_skip]",
+                    f"turn={turn_no}",
+                    "reason=rage_interrupt_response",
+                    flush=True,
+                )
+            if bool(args.battle_talkover_cut_in_on_interrupt) and not skip_playback_barge:
                 barge_watch_task = asyncio.create_task(
                     _watch_playback_barge_in(
                         barge_in_event=barge_in_event,
@@ -7938,6 +7967,7 @@ async def _run(args: argparse.Namespace) -> int:
                 poll_s=float(args.battle_interrupt_file_poll_s),
                 immediate_q=None,
                 immediate_send=False,
+                prompt_dir=prompt_dir,
             )
 
             if args.dev_battle_file_writer_text:
@@ -8168,6 +8198,7 @@ async def _run(args: argparse.Namespace) -> int:
                                         else None
                                     ),
                                     immediate_send=bool(args.battle_interrupt_file_immediate_send),
+                                    prompt_dir=prompt_dir,
                                 )
 
                                 if args.dev_battle_file_writer_text:
