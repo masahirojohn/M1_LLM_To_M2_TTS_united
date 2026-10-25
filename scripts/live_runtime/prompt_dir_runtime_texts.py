@@ -51,6 +51,8 @@ RAGE_INTERRUPT_LINES = (
     "You're gonna have to try a lot harder than that.",
     "Is that the best your brain can come up with? Try harder.",
     "What on earth are you talking about? Are you out of your mind?",
+    "Are you done? Because my time costs $1,000 an hour.",
+    "Houston, we have a problem. His brain is rotting.",
 )
 
 

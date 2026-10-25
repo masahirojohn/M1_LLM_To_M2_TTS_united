@@ -1,17 +1,70 @@
 {
-  "evt_001": {
+  "chicken": {
     "event_mode": "bg_only",
-    "bg_video": "in/evt_001.mp4",
-    "pose_json": "in/pose_timeline_evt_001.json",
-    "duration_s": 3.0,
+    "bg_video": "in/chicken.mp4",
+    "duration_s": 13,
+    "audio": true,
+    "audio_file": "in/chicken.wav"
+  },
+  "glance": {
+    "event_mode": "bg_only",
+    "bg_video": "in/glance.mp4",
+    "duration_s": 3,
     "audio": false
   },
-  "evt_voice_001": {
+  "Huston": {
     "event_mode": "bg_only",
-    "bg_video": "in/evt_voice_001.mp4",
-    "pose_json": "in/pose_timeline_evt_voice_001.json",
+    "bg_video": "in/Huston.mp4",
+    "duration_s": 29,
     "audio": true,
-    "audio_source": "mp4",
-    "post_control": "イベント後も激怒状態を維持して、強めに短く返して。"
+    "audio_file": "in/Huston.wav"
+  },
+  "kenshiro": {
+    "event_mode": "bg_only",
+    "bg_video": "in/kenshiro.mp4",
+    "duration_s": 12,
+    "audio": true,
+    "audio_file": "in/kenshiro3.wav"
+  },
+  "kenshiro_rage": {
+    "event_mode": "bg_only",
+    "bg_video": "in/kenshiro_rage.mp4",
+    "duration_s": 12,
+    "audio": true,
+    "audio_file": "in/kenshiro_rage.wav"
+  },
+  "laugh": {
+    "event_mode": "bg_only",
+    "bg_video": "in/laugh.mp4",
+    "duration_s": 3,
+    "audio": false
+  },
+  "pikaboo": {
+    "event_mode": "bg_only",
+    "bg_video": "in/pikaboo.mp4",
+    "duration_s": 9,
+    "audio": true,
+    "audio_file": "in/pikaboo.wav"
+  },
+  "rush": {
+    "event_mode": "bg_only",
+    "bg_video": "in/rush.mp4",
+    "duration_s": 12,
+    "audio": true,
+    "audio_file": "in/rush.wav"
+  },
+  "I_won_10": {
+    "event_mode": "bg_only",
+    "bg_video": "in/I_won_10.mp4",
+    "duration_s": 30,
+    "audio": true,
+    "audio_file": "in/I_won_10.wav"
+  },
+  "you_won_30": {
+    "event_mode": "bg_only",
+    "bg_video": "in/You_won_30.mp4",
+    "duration_s": 30,
+    "audio": true,
+    "audio_file": "in/You_won_30.wav"
   }
 }
