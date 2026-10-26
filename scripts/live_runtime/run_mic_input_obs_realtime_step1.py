@@ -467,10 +467,12 @@ def _start_audio_player(
         str(int(min_start_pcm_ms)),
     ]
     if playback_state_file is not None:
+        state_path = Path(playback_state_file).resolve()
+        _AUDIO_PLAYER_IO["playback_state_file"] = state_path
         cmd.extend(
             [
                 "--playback_state_file",
-                str(Path(playback_state_file).resolve()),
+                str(state_path),
             ]
         )
     proc = subprocess.Popen(
@@ -651,6 +653,147 @@ def _pose_abs_window_ms(
     step = max(1, int(step_ms))
     base_ms = int(pose_base_frame) * int(step)
     return int(base_ms + int(t0_ms)), int(base_ms + int(t1_ms))
+
+def _ideal_pose_base_from_displayed_bg(
+    *,
+    bg_pos: int,
+    played_samples: int,
+    pending_ms: float,
+    sample_rate: int,
+    step_ms: int,
+    committed_base_samples: int = 0,
+) -> int | None:
+    """Absolute pose index of the BGV on screen when this turn's audio_ms is 0.
+
+    ideal = bg_pos − audio_ms/step. audio_ms is player time minus this turn's
+    origin. Origin is the committed playback base, or played+pending when the
+    base is not committed yet (the sample where this turn's audio will start).
+    Does not read a cursor ideal_base or frame_offset. None when the clock
+    has no samples, so the caller does not invent pose index 0.
+    """
+    sr = int(sample_rate) if int(sample_rate) > 0 else 24000
+    step = max(1, int(step_ms))
+    played = int(played_samples)
+    committed = int(committed_base_samples)
+    if committed > 0:
+        base_samples = committed
+    else:
+        pending_samples = int(round(float(pending_ms) * float(sr) / 1000.0))
+        if pending_samples < 0:
+            pending_samples = 0
+        base_samples = played + pending_samples
+    if played <= 0 and base_samples <= 0:
+        return None
+    player_ms = float(played) * 1000.0 / float(sr)
+    base_ms = float(base_samples) * 1000.0 / float(sr)
+    audio_ms = int(player_ms - base_ms)
+    return int(bg_pos) - int(audio_ms) // int(step)
+
+def _read_live_playback_clock(
+    ref: dict[str, Any] | None,
+) -> tuple[int, float, int, int]:
+    """Played samples, pending_ms, sample rate, committed turn base.
+
+    The state file is published about every 20ms. The in-proc ref updates on
+    enqueue ACK, so during a turn gap it still holds the turn-start seed.
+    Prefer the file when its played+pending sum is at least the ref's.
+    The committed base lives only on the ref (set at first enqueue).
+    """
+    played = 0
+    pending_ms = 0.0
+    sr = 24000
+    committed = 0
+    if isinstance(ref, dict):
+        lock = ref.get("lock")
+
+        def _read_ref() -> tuple[int, float, int, int]:
+            try:
+                pending = float(ref.get("pending_ms") or 0.0)
+            except (TypeError, ValueError):
+                pending = 0.0
+            rate = int(ref.get("sample_rate") or 24000)
+            if rate <= 0:
+                rate = 24000
+            return (
+                int(ref.get("played_samples") or 0),
+                pending,
+                rate,
+                int(ref.get("response_playback_base_samples") or 0),
+            )
+
+        if lock is not None:
+            with lock:
+                played, pending_ms, sr, committed = _read_ref()
+        else:
+            played, pending_ms, sr, committed = _read_ref()
+
+    path = _AUDIO_PLAYER_IO.get("playback_state_file")
+    if path is None:
+        return played, pending_ms, sr, committed
+    try:
+        raw = Path(path).read_text(encoding="utf-8-sig").strip()
+        obj = json.loads(raw) if raw else None
+    except Exception:
+        return played, pending_ms, sr, committed
+    if not isinstance(obj, dict):
+        return played, pending_ms, sr, committed
+    try:
+        f_played = int(obj.get("played_samples") or 0)
+        f_sr = int(obj.get("sample_rate") or sr or 24000)
+        if f_sr <= 0:
+            f_sr = 24000
+        f_pending = float(obj.get("pending_ms") or 0.0)
+    except (TypeError, ValueError):
+        return played, pending_ms, sr, committed
+    f_pending_samples = int(round(f_pending * float(f_sr) / 1000.0))
+    if f_pending_samples < 0:
+        f_pending_samples = 0
+    ref_pending_samples = int(round(float(pending_ms) * float(sr) / 1000.0))
+    if ref_pending_samples < 0:
+        ref_pending_samples = 0
+    if f_played + f_pending_samples >= played + ref_pending_samples and (
+        f_played > 0 or f_pending_samples > 0
+    ):
+        return f_played, f_pending, f_sr, committed
+    return played, pending_ms, sr, committed
+
+def _provisional_displayed_pose_base(m0_pipeline_ref: dict[str, Any]) -> int | None:
+    """Absolute BGV frame on screen when this turn's audio_ms is 0.
+
+    ideal = bg_pos − audio_ms/step. bg_pos is the VirtualCam frame on
+    screen. audio_ms is the live playback clock. Does not freeze
+    pose_base. None when that frame or the clock is unavailable, so the
+    caller does not bake pose 0.
+    """
+    info = _read_bg_cursor_info(m0_pipeline_ref.get("bg_cursor_file"))
+    if info is None:
+        return None
+    try:
+        bg_pos = int(info["bg_pos"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if bg_pos < 0:
+        return None
+    ref = _AUDIO_PLAYER_IO.get("playback_ref")
+    state_path = _AUDIO_PLAYER_IO.get("playback_state_file")
+    if not isinstance(ref, dict) and state_path is None:
+        return None
+    played, pending_ms, sr, committed = _read_live_playback_clock(
+        ref if isinstance(ref, dict) else None
+    )
+    step_ms = int(m0_pipeline_ref.get("step_ms", 40) or 40)
+    ideal = _ideal_pose_base_from_displayed_bg(
+        bg_pos=int(bg_pos),
+        played_samples=int(played),
+        pending_ms=float(pending_ms),
+        sample_rate=int(sr),
+        step_ms=int(step_ms),
+        committed_base_samples=int(committed),
+    )
+    if ideal is None or int(ideal) < 0:
+        return None
+    return int(ideal)
+
 
 
 def _b6_append_pose_bake(
@@ -1431,6 +1574,8 @@ def _create_m0_pipeline_ref(
         "pose_base_frame": None,
         "pose_clock_mode": None,
         "pose_base_pending_logged": False,
+        # fo-unaligned slice index. Not pose_base_frame; ok_audio may still freeze later.
+        "pose_provisional_abs": None,
         "pose_base_ssot": pose_base_ssot if isinstance(pose_base_ssot, dict) else {"last_good": None},
     }
 
@@ -1462,7 +1607,48 @@ def _m0_pipeline_render_one_chunk_sync(
     # Phase B5/B5hf2: pose follows fo-aligned PLAYING ideal_base; mouth turn-local.
     pose_base, pose_clock_mode = _ensure_pose_base_frame(m0_pipeline_ref)
     if pose_clock_mode == "turn_local":
-        pose_t0_ms, pose_t1_ms = int(t0_ms), int(t1_ms)
+        # B5 absolute index of the BGV on screen. Do not slice the pose
+        # file at t_ms=0, and do not store this as pose_base_frame:
+        # fo-aligned ok_audio is still the only freeze.
+        live = m0_pipeline_ref.get("pose_provisional_abs")
+        if live is None:
+            computed = _provisional_displayed_pose_base(m0_pipeline_ref)
+            pipe_lock = m0_pipeline_ref.get("lock")
+
+            def _store_provisional() -> int | None:
+                current = m0_pipeline_ref.get("pose_provisional_abs")
+                if current is not None:
+                    return int(current)
+                if computed is None:
+                    return None
+                m0_pipeline_ref["pose_provisional_abs"] = int(computed)
+                print(
+                    "[sync][B5_POSE_BASE]",
+                    f"pose_slice={int(computed)}",
+                    "bg_cursor=displayed_bg",
+                    "mode=provisional_abs",
+                    f"frame_offset={int(m0_pipeline_ref.get('frame_offset', 0) or 0)}",
+                    f"step_ms={int(step_ms)}",
+                    flush=True,
+                )
+                return int(computed)
+
+            if pipe_lock is not None:
+                with pipe_lock:
+                    live = _store_provisional()
+            else:
+                live = _store_provisional()
+        if live is not None:
+            pose_base = int(live)
+            pose_clock_mode = "provisional_abs"
+            pose_t0_ms, pose_t1_ms = _pose_abs_window_ms(
+                t0_ms=int(t0_ms),
+                t1_ms=int(t1_ms),
+                pose_base_frame=int(pose_base),
+                step_ms=int(step_ms),
+            )
+        else:
+            pose_t0_ms, pose_t1_ms = int(t0_ms), int(t1_ms)
     else:
         pose_t0_ms, pose_t1_ms = _pose_abs_window_ms(
             t0_ms=int(t0_ms),
