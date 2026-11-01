@@ -1,3 +1,7 @@
+OpenAI は Gemini のバックアップである。仕様上、音声と別の emo_id テキストは同じ応答で届かない。読み上げのドロップは打ち切った。OpenAI の顔は、猫の文字起こしと configs/openai_pseudo_emo.txt による疑似 emo_id にする。2_2 は 100フレーム続け、そのあと 1_1 に戻す。被せで、既着 PCM も含めて止める要求は残す。
+feature/kenshiro-phrase-event
+78e78819a9312908f12a7190acccf52d61837b39
+破棄するときは 78e78819a9312908f12a7190acccf52d61837b39 に戻る
 # Realtime Lip-Sync 再構築 — 進捗管理（SSOT）
 
 > **親チャット（司令塔）がこのファイルを更新する。** 子チャットは直接編集しない。

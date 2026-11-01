@@ -4664,6 +4664,7 @@ async def _pipeline_enqueue_dispatcher_loop(
             )
 
     while True:
+        _phrase_event_release_due(turn_state)
         got = None
         timed_out = False
         try:
@@ -5294,6 +5295,11 @@ async def _receive_loop(
 
                         turn_state["live_emo_seen_tags"] = seen_tags
 
+                        _phrase_event_note_cat_output(
+                            turn_state,
+                            str(transcription_text),
+                        )
+
                     try:
                         _in_sc = getattr(msg, "server_content", None)
                         if _in_sc is not None:
@@ -5666,6 +5672,213 @@ def _read_playback_clock_from_ref(
         return 0, 0, 24000
 
 
+def _normalize_phrase_compare_text(text: str) -> str:
+    lowered = str(text).lower()
+    collapsed = re.sub(r"\s+", " ", lowered)
+    stripped = collapsed.strip()
+    while stripped.endswith("."):
+        stripped = stripped[:-1]
+    return stripped
+
+
+def _count_nonoverlapping(haystack: str, needle: str) -> int:
+    if not needle:
+        return 0
+    count = 0
+    start = 0
+    nlen = len(needle)
+    while True:
+        found = haystack.find(needle, start)
+        if found < 0:
+            return count
+        count += 1
+        start = found + nlen
+
+
+def _load_phrase_event_rules(path: Path) -> list[tuple[str, str]]:
+    rules: list[tuple[str, str]] = []
+    try:
+        raw = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return rules
+    for line in raw.splitlines():
+        if "\t" not in line:
+            continue
+        phrase, event_id = line.split("\t", 1)
+        event_id = event_id.strip()
+        phrase_norm = _normalize_phrase_compare_text(phrase)
+        if not phrase_norm or not event_id:
+            continue
+        rules.append((phrase_norm, event_id))
+    return rules
+
+
+def _new_phrase_event_state(
+    phrase_file: Path,
+    event_file: Path | None,
+) -> dict[str, Any]:
+    rules = _load_phrase_event_rules(phrase_file)
+    print(
+        "[phrase_event][loaded]",
+        f"path={Path(phrase_file)}",
+        f"rules={len(rules)}",
+        flush=True,
+    )
+    return {
+        "lock": Lock(),
+        "rules": rules,
+        "counts": [0] * len(rules),
+        "marks": [],
+        "text": "",
+        "held_snapshot": "",
+        "event_file": event_file,
+    }
+
+
+def _playback_clock_played_pending(turn_state: dict[str, Any]) -> tuple[int, int]:
+    state_file = turn_state.get("playback_state_file")
+    f_played, f_pending, _sr = _read_playback_clock_from_state_file(
+        Path(state_file) if state_file is not None else None
+    )
+    r_played, r_pending, _ = _read_playback_clock_from_ref(turn_state)
+    if int(f_played) + int(f_pending) >= int(r_played) + int(r_pending):
+        return int(f_played), int(f_pending)
+    return int(r_played), int(r_pending)
+
+
+def _phrase_event_match_text(
+    state: dict[str, Any],
+    turn_state: dict[str, Any],
+    chunk: str,
+) -> tuple[str, bool]:
+    """Cat [transcription][output] only. Not passed to emo extraction.
+
+    transcription_accum is the held full text, and it is cleared each turn.
+    A replaced holder starts its occurrence count from zero so a later turn
+    still emits. When that holder is absent, concatenate arrivals for the session.
+    """
+    if "transcription_accum" in turn_state:
+        current = str(turn_state.get("transcription_accum") or "")
+        prev = str(state.get("held_snapshot") or "")
+        replaced = bool(prev) and not current.startswith(prev)
+        state["held_snapshot"] = current
+        return current, replaced
+    state["text"] = str(state.get("text") or "") + str(chunk or "")
+    return str(state["text"]), False
+
+
+def _phrase_event_note_cat_output(turn_state: dict[str, Any], chunk: str) -> None:
+    state = turn_state.get("phrase_event_state")
+    if not isinstance(state, dict):
+        return
+    rules = state.get("rules") or []
+    if not rules:
+        return
+    lock = state.get("lock")
+    if not isinstance(lock, Lock):
+        return
+    with lock:
+        full, replaced = _phrase_event_match_text(
+            state, turn_state, str(chunk or "")
+        )
+        norm = _normalize_phrase_compare_text(full)
+        counts = state.get("counts")
+        if not isinstance(counts, list) or len(counts) != len(rules):
+            counts = [0] * len(rules)
+            state["counts"] = counts
+        marks = state.get("marks")
+        if not isinstance(marks, list):
+            marks = []
+            state["marks"] = marks
+        end_sample: int | None = None
+        for idx, (phrase, event_id) in enumerate(rules):
+            n = _count_nonoverlapping(norm, phrase)
+            prev = 0 if replaced else int(counts[idx])
+            if n <= prev:
+                if replaced:
+                    counts[idx] = int(n)
+                continue
+            if end_sample is None:
+                played, pending = _playback_clock_played_pending(turn_state)
+                end_sample = int(played) + int(pending)
+            delta = int(n) - int(prev)
+            for _ in range(delta):
+                marks.append(
+                    {"sample": int(end_sample), "event_id": str(event_id)}
+                )
+            counts[idx] = int(n)
+            print(
+                "[phrase_event][mark]",
+                f"event_id={event_id}",
+                f"sample={int(end_sample)}",
+                f"count={int(n)}",
+                flush=True,
+            )
+
+
+def _phrase_event_write(event_file: Path, event_id: str) -> None:
+    from battle_runtime_admin_api import write_event
+
+    write_event(event_file=event_file, event_id=event_id)
+
+
+def _phrase_event_release_marks_at(turn_state: dict[str, Any], played: int) -> None:
+    state = turn_state.get("phrase_event_state")
+    if not isinstance(state, dict):
+        return
+    lock = state.get("lock")
+    if not isinstance(lock, Lock):
+        return
+    event_file = state.get("event_file")
+    with lock:
+        marks = state.get("marks")
+        if not isinstance(marks, list) or not marks:
+            return
+        due: list[dict[str, Any]] = []
+        keep: list[dict[str, Any]] = []
+        for mark in marks:
+            if int(played) >= int(mark.get("sample", 0) or 0):
+                due.append(mark)
+            else:
+                keep.append(mark)
+        if not due or event_file is None:
+            return
+        state["marks"] = keep
+    path = Path(event_file)
+    for i, mark in enumerate(due):
+        event_id = str(mark.get("event_id") or "")
+        try:
+            _phrase_event_write(path, event_id)
+        except Exception as e:
+            print(
+                f"[phrase_event][write_error] {type(e).__name__}: {e}",
+                flush=True,
+            )
+            with lock:
+                rest = state.get("marks")
+                if not isinstance(rest, list):
+                    rest = []
+                state["marks"] = due[i:] + rest
+            return
+        print(
+            "[phrase_event][write]",
+            f"event_id={event_id}",
+            f"played_samples={int(played)}",
+            flush=True,
+        )
+
+
+def _phrase_event_release_due(turn_state: dict[str, Any]) -> None:
+    state = turn_state.get("phrase_event_state")
+    if not isinstance(state, dict):
+        return
+    marks = state.get("marks")
+    if not isinstance(marks, list) or not marks:
+        return
+    played, _pending = _playback_clock_played_pending(turn_state)
+    _phrase_event_release_marks_at(turn_state, int(played))
+
+
 def _playback_clock_guard(turn_state: dict[str, Any]) -> dict[str, int]:
     guard = turn_state.get("playback_clock_guard")
     if not isinstance(guard, dict):
@@ -5677,15 +5890,8 @@ def _playback_clock_guard(turn_state: dict[str, Any]) -> dict[str, int]:
 def _refresh_playback_clock_guard(turn_state: dict[str, Any]) -> None:
     """Keep session-scoped last-good clock (survives turn_state.clear via reattach)."""
     guard = _playback_clock_guard(turn_state)
-    state_file = turn_state.get("playback_state_file")
-    f_played, f_pending, _sr = _read_playback_clock_from_state_file(
-        Path(state_file) if state_file is not None else None
-    )
-    r_played, r_pending, _ = _read_playback_clock_from_ref(turn_state)
-    if int(f_played) + int(f_pending) >= int(r_played) + int(r_pending):
-        played, pending_samples = int(f_played), int(f_pending)
-    else:
-        played, pending_samples = int(r_played), int(r_pending)
+    played, pending_samples = _playback_clock_played_pending(turn_state)
+    _phrase_event_release_marks_at(turn_state, int(played))
     if played + pending_samples <= 0:
         return
     guard["played_samples"] = max(int(guard.get("played_samples", 0) or 0), played)
@@ -6954,8 +7160,17 @@ async def _run(args: argparse.Namespace) -> int:
                 flush=True,
             )
 
+        phrase_event_state = _new_phrase_event_state(
+            phrase_file=_M1_ROOT / "configs" / "phrase_event.txt",
+            event_file=(
+                Path(args.event_runtime_file).resolve()
+                if args.event_runtime_file
+                else None
+            ),
+        )
         turn_state: dict[str, Any] = {}
         turn_state["event_live_pcm_drop_ref"] = event_live_pcm_drop_ref
+        turn_state["phrase_event_state"] = phrase_event_state
         if bg_walk.get("active") and bg_walk_task is None:
             bg_walk_task = asyncio.create_task(
                 _bg_pose_walk_loop(
@@ -6993,6 +7208,7 @@ async def _run(args: argparse.Namespace) -> int:
 
             turn_state.clear()
             turn_state["event_live_pcm_drop_ref"] = event_live_pcm_drop_ref
+            turn_state["phrase_event_state"] = phrase_event_state
             turn_state["active_turn"] = f"bootstrap_{attempt}"
             turn_state["turn_start_perf"] = time.perf_counter()
             turn_state["first_audio_sec"] = None
@@ -7126,6 +7342,7 @@ async def _run(args: argparse.Namespace) -> int:
 
                 turn_state.clear()
                 turn_state["event_live_pcm_drop_ref"] = event_live_pcm_drop_ref
+                turn_state["phrase_event_state"] = phrase_event_state
                 turn_state["active_turn"] = f"warmup_{turn_no}"
                 turn_state["turn_start_perf"] = time.perf_counter()
                 turn_state["first_audio_sec"] = None
@@ -7371,6 +7588,7 @@ async def _run(args: argparse.Namespace) -> int:
 
             turn_state.clear()
             turn_state["event_live_pcm_drop_ref"] = event_live_pcm_drop_ref
+            turn_state["phrase_event_state"] = phrase_event_state
             turn_state["playback_clock_guard"] = playback_clock_guard
             turn_state["mouth_streamer"] = mouth_streamer
             turn_state["active_turn"] = None
