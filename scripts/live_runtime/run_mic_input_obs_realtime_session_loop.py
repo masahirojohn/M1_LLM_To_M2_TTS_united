@@ -8,6 +8,7 @@ import importlib.util
 import inspect
 import json
 import os
+import random
 import re
 import shutil
 import socket
@@ -49,6 +50,7 @@ from m3p.live.mouth_streamer_oc import MouthStreamerOC, MouthOCConfig
 from run_mic_input_obs_realtime_step1 import (
     _M0_PIPELINE_HANG_TIMEOUT_MS,
     _create_m0_pipeline_ref,
+    _reload_pose_obj_from_head,
     _make_audio_playback_state_ref,
     _m0_pipeline_advance_sync,
     _m0_pipeline_enqueue_timeline_end_ms,
@@ -75,6 +77,7 @@ from prompt_dir_runtime_texts import (
     resolve_last_minute_control_text,
 )
 from audio_device_name_query import bind_audio_route_or_refuse
+from battle_control_activity import next_activity_path_outbound
 from battle_wall_clock import (
     battle_wall_clock_flag_task,
     new_wall_clock_expired_flag,
@@ -89,6 +92,8 @@ ALLOWED_EMO_IDS = {
     "1_1",
     "1_2",
     "2_0",
+    "2_1",
+    "2_2",
     "9_1",
     "9_2",
 }
@@ -584,6 +589,7 @@ def _build_live_config(
 
     if output_audio_transcription:
         extra_kwargs["output_audio_transcription"] = {}
+        extra_kwargs["input_audio_transcription"] = {}
 
     # Phase 1 / 方式2: server VAD を明示 OFF。クライアントが activity_start/end を送る。
     extra_kwargs["realtime_input_config"] = types.RealtimeInputConfig(
@@ -4757,6 +4763,27 @@ def _read_player_buffer_snapshot(
     return float(pending_ms), state, int(initial_buffer_ms)
 
 
+def _idle_silent_post_real_hole_ready(turn_state: dict[str, Any]) -> bool:
+    """True when production drained: idle silent may refill 図A after STOP_ON_REAL_AUDIO.
+
+    Evidence (210404 #1 / 種1): generation_complete, then last enqueue, then
+    REBUFFERING active_playback_depleted with pipeline_inflight=0 and pending_ms=0.
+    Mid-speech REBUFFERING must not arm (generation_complete_seen still false).
+    Does not retarget pose to walked BG; face follows existing absolute pose_base
+    + advancing audio_ms via step1 _pose_abs_window_ms.
+    """
+    if not bool(turn_state.get("generation_complete_seen")):
+        return False
+    if int(turn_state.get("pipeline_inflight", 0) or 0) != 0:
+        return False
+    pending_ms, state, _initial = _read_player_buffer_snapshot(turn_state)
+    if str(state) != "REBUFFERING":
+        return False
+    if float(pending_ms) > 0.0:
+        return False
+    return True
+
+
 async def _alloc_pipeline_slot(
     turn_state: dict[str, Any],
     *,
@@ -4811,6 +4838,10 @@ async def _idle_silent_pcm_loop(
     i = 0
     injected = 0
     t0 = time.perf_counter()
+    # After STOP_ON_REAL_AUDIO, arm once the production hole opens so 図A idle
+    # silent can refill without clearing ai_audio_started_event (I1 keeps block).
+    post_real_idle_armed = False
+    logged_stop_on_real = False
     print(
         "[idle_silent_pcm][START]",
         f"input_sr={input_sr}",
@@ -4837,14 +4868,29 @@ async def _idle_silent_pcm_loop(
 
         while not stop_event.is_set():
             if ai_audio_started_event is not None and ai_audio_started_event.is_set():
-                print(
-                    "[idle_silent_pcm][STOP_ON_REAL_AUDIO]",
-                    f"i={i}",
-                    f"injected={injected}",
-                    f"elapsed_s={time.perf_counter() - t0:.3f}",
-                    flush=True,
-                )
-                break
+                if not post_real_idle_armed:
+                    if _idle_silent_post_real_hole_ready(turn_state):
+                        post_real_idle_armed = True
+                        print(
+                            "[idle_silent_pcm][RESUME_AFTER_REAL]",
+                            f"i={i}",
+                            f"injected={injected}",
+                            f"elapsed_s={time.perf_counter() - t0:.3f}",
+                            flush=True,
+                        )
+                    else:
+                        if not logged_stop_on_real:
+                            logged_stop_on_real = True
+                            print(
+                                "[idle_silent_pcm][STOP_ON_REAL_AUDIO]",
+                                f"i={i}",
+                                f"injected={injected}",
+                                f"elapsed_s={time.perf_counter() - t0:.3f}",
+                                flush=True,
+                            )
+                        i += 1
+                        await asyncio.sleep(max(0.001, float(interval_ms) / 1000.0))
+                        continue
 
             pending_ms, player_state, initial_buffer_ms = _read_player_buffer_snapshot(
                 turn_state
@@ -4887,24 +4933,36 @@ async def _idle_silent_pcm_loop(
                 turn_state["pipeline_alloc_lock"] = lock
 
             async with lock:
+                if stop_event.is_set():
+                    break
                 if (
                     ai_audio_started_event is not None
                     and ai_audio_started_event.is_set()
+                    and not post_real_idle_armed
                 ):
-                    print(
-                        "[idle_silent_pcm][STOP_ON_REAL_AUDIO]",
-                        f"i={i}",
-                        f"injected={injected}",
-                        f"elapsed_s={time.perf_counter() - t0:.3f}",
-                        flush=True,
-                    )
-                    break
-                if stop_event.is_set():
-                    break
-                seq = int(turn_state.get("pipeline_next_seq", 0) or 0)
-                turn_state["pipeline_next_seq"] = int(seq) + 1
-                pb_idx = int(turn_state.get("pipeline_playback_chunk_idx", 0) or 0)
-                turn_state["pipeline_playback_chunk_idx"] = int(pb_idx) + 1
+                    if not logged_stop_on_real:
+                        logged_stop_on_real = True
+                        print(
+                            "[idle_silent_pcm][STOP_ON_REAL_AUDIO]",
+                            f"i={i}",
+                            f"injected={injected}",
+                            f"elapsed_s={time.perf_counter() - t0:.3f}",
+                            flush=True,
+                        )
+                    alloc_ok = False
+                else:
+                    seq = int(turn_state.get("pipeline_next_seq", 0) or 0)
+                    turn_state["pipeline_next_seq"] = int(seq) + 1
+                    pb_idx = int(turn_state.get("pipeline_playback_chunk_idx", 0) or 0)
+                    turn_state["pipeline_playback_chunk_idx"] = int(pb_idx) + 1
+                    alloc_ok = True
+
+            if stop_event.is_set():
+                break
+            if not alloc_ok:
+                i += 1
+                await asyncio.sleep(max(0.001, float(interval_ms) / 1000.0))
+                continue
 
             job = _AudioPipelineJob(
                 ctx_id="turn",
@@ -5235,6 +5293,28 @@ async def _receive_loop(
                             )
 
                         turn_state["live_emo_seen_tags"] = seen_tags
+
+                    try:
+                        _in_sc = getattr(msg, "server_content", None)
+                        if _in_sc is not None:
+                            _input_tr = getattr(_in_sc, "input_transcription", None)
+                            _input_text = (
+                                getattr(_input_tr, "text", None)
+                                if _input_tr is not None
+                                else None
+                            )
+                            if _input_text:
+                                _shown = str(_input_text)[:160]
+                                _enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+                                _shown = _shown.encode(
+                                    _enc, errors="backslashreplace"
+                                ).decode(_enc, errors="replace")
+                                print(
+                                    f"[transcription][input] {_shown}",
+                                    flush=True,
+                                )
+                    except Exception:
+                        pass
 
                     if debug_receive:
                         print(
@@ -5812,6 +5892,202 @@ def _write_virtualcam_sync_meta(
     )
 
 
+_BG_WALK_DWELL_CHOICES_MS = (30000, 180000, 300000)
+_BG_WALK_DWELL_WEIGHTS = (1.0, 6.0, 1.0)
+# Stated finals. Other poses (with1) use the file's last t_ms. Step is 40ms.
+_BG_WALK_POSE_END_T_MS = {
+    "pose_timeline_05052.json": 26960,
+    "pose_timeline_040124.json": 35760,
+}
+
+
+class _BgPosePair:
+    __slots__ = ("bg_video", "pose_json", "pose_end_t_ms")
+
+    def __init__(self, bg_video: Path, pose_json: Path, pose_end_t_ms: int) -> None:
+        self.bg_video = bg_video
+        self.pose_json = pose_json
+        self.pose_end_t_ms = int(pose_end_t_ms)
+
+
+def _as_cli_path_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(v).strip() for v in value if str(v).strip()]
+    text = str(value).strip()
+    return [text] if text else []
+
+
+def _pose_timeline_final_t_ms(path: Path) -> int:
+    stated = _BG_WALK_POSE_END_T_MS.get(Path(path).name)
+    if stated is not None:
+        return int(stated)
+    obj = json.loads(Path(path).read_text(encoding="utf-8"))
+    frames = obj["frames"] if isinstance(obj, dict) and "frames" in obj else obj
+    if not isinstance(frames, list) or not frames:
+        raise ValueError(f"pose timeline has no frames: {path}")
+    return int(frames[-1].get("t_ms", 0) or 0)
+
+
+def _parse_bg_pose_pairs(bg_videos: Any, pose_jsons: Any) -> list[_BgPosePair]:
+    bgs = _as_cli_path_list(bg_videos)
+    poses = _as_cli_path_list(pose_jsons)
+    if not bgs or not poses:
+        raise ValueError("bg_video and pose_json are required")
+    if len(bgs) != len(poses):
+        raise ValueError(
+            f"bg_video/pose_json pair count mismatch: bg={len(bgs)} pose={len(poses)}"
+        )
+    pairs: list[_BgPosePair] = []
+    for bg, pose in zip(bgs, poses):
+        bg_path = Path(bg).resolve()
+        pose_path = Path(pose).resolve()
+        if not bg_path.exists():
+            raise FileNotFoundError(f"missing bg_video: {bg_path}")
+        if not pose_path.exists():
+            raise FileNotFoundError(f"missing pose_json: {pose_path}")
+        pairs.append(
+            _BgPosePair(
+                bg_video=bg_path,
+                pose_json=pose_path,
+                pose_end_t_ms=_pose_timeline_final_t_ms(pose_path),
+            )
+        )
+    return pairs
+
+
+def _sample_bg_dwell_ms(rng: random.Random) -> int:
+    """Same dwell lottery as build_bg_playlist: 30s, 3min, 5min, weights 1, 6, 1."""
+    return int(
+        rng.choices(
+            list(_BG_WALK_DWELL_CHOICES_MS),
+            weights=list(_BG_WALK_DWELL_WEIGHTS),
+            k=1,
+        )[0]
+    )
+
+
+def _pick_next_bg_pair_index(n: int, prev: int, rng: random.Random) -> int:
+    """Next pair is not the one just played (build_bg_playlist no_repeat_k=1)."""
+    candidates = [i for i in range(int(n)) if i != int(prev)]
+    if not candidates:
+        candidates = list(range(int(n)))
+    return int(rng.choice(candidates))
+
+
+def _current_bg_pose_pair(bg_walk: dict[str, Any]) -> _BgPosePair:
+    lock = bg_walk.get("lock")
+    if lock is not None:
+        with lock:
+            return bg_walk["pairs"][int(bg_walk["index"])]
+    return bg_walk["pairs"][int(bg_walk["index"])]
+
+
+def _bg_walk_limit_ms(dwell_ms: int, pose_end_t_ms: int) -> tuple[int, str]:
+    """Leave the clip when it ends or when the dwell draw elapses, whichever first."""
+    dwell = int(dwell_ms)
+    end_ms = int(pose_end_t_ms)
+    if end_ms > 0 and (dwell <= 0 or end_ms <= dwell):
+        return int(end_ms), "end"
+    if dwell > 0:
+        return int(dwell), "dwell"
+    return int(end_ms) if end_ms > 0 else 30000, "end" if end_ms > 0 else "dwell"
+
+
+def _arm_bg_walk_pending(bg_walk: dict[str, Any], *, reason: str) -> bool:
+    """Choose the next pair once. Does not start its clock or change the shown pair.
+
+    Caller holds bg_walk lock. While pending is set, this does not draw again.
+    """
+    if bg_walk.get("pending") is not None:
+        return False
+    rng = bg_walk.get("rng")
+    if not isinstance(rng, random.Random):
+        rng = random.Random()
+        bg_walk["rng"] = rng
+    pairs: list[_BgPosePair] = list(bg_walk["pairs"])
+    n = len(pairs)
+    if n < 2:
+        return False
+    prev = int(bg_walk.get("index") or 0)
+    nxt = _pick_next_bg_pair_index(n, prev, rng)
+    pair = pairs[int(nxt)]
+    dwell_next = _sample_bg_dwell_ms(rng)
+    bg_walk["pending"] = {
+        "index": int(nxt),
+        "from_index": int(prev),
+        "dwell_ms": int(dwell_next),
+        "reason": str(reason),
+        "pose_end_t_ms": int(pair.pose_end_t_ms),
+        "bg_video": pair.bg_video,
+        "pose_json": pair.pose_json,
+    }
+    return True
+
+
+async def _bg_pose_walk_loop(
+    *,
+    bg_walk: dict[str, Any],
+    turn_state: dict[str, Any],
+    bg_active_file: Path,
+    stop_event: asyncio.Event,
+) -> None:
+    """Arm the next BG/pose pair when the dwell ends. Apply waits for a chunk.
+
+    Does not enqueue audio or stop the M0 loop. Does not move clip_started_mono,
+    reload pose, write bg_active, or print [bg_walk][switch].
+    """
+    if bg_walk.get("bg_active_file") is None:
+        bg_walk["bg_active_file"] = bg_active_file
+    while not stop_event.is_set():
+        lock = bg_walk.get("lock")
+        if lock is not None:
+            with lock:
+                pending = bg_walk.get("pending")
+                started = float(bg_walk.get("clip_started_mono") or time.monotonic())
+                dwell_ms = int(bg_walk.get("dwell_ms") or 0)
+                pose_end_ms = int(bg_walk.get("pose_end_t_ms") or 0)
+        else:
+            pending = bg_walk.get("pending")
+            started = float(bg_walk.get("clip_started_mono") or time.monotonic())
+            dwell_ms = int(bg_walk.get("dwell_ms") or 0)
+            pose_end_ms = int(bg_walk.get("pose_end_t_ms") or 0)
+        if pending is not None:
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=0.05)
+                return
+            except asyncio.TimeoutError:
+                continue
+        limit_ms, _reason = _bg_walk_limit_ms(dwell_ms, pose_end_ms)
+        deadline = float(started) + (float(limit_ms) / 1000.0)
+        remain = deadline - time.monotonic()
+        if remain > 0:
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=float(remain))
+                return
+            except asyncio.TimeoutError:
+                pass
+        if stop_event.is_set():
+            return
+        if lock is None:
+            lock = Lock()
+            bg_walk["lock"] = lock
+        with lock:
+            if bg_walk.get("pending") is not None:
+                continue
+            started_now = float(bg_walk.get("clip_started_mono") or time.monotonic())
+            dwell_now = int(bg_walk.get("dwell_ms") or 0)
+            end_now = int(bg_walk.get("pose_end_t_ms") or 0)
+            limit_now, reason_now = _bg_walk_limit_ms(dwell_now, end_now)
+            if time.monotonic() < float(started_now) + (float(limit_now) / 1000.0):
+                continue
+            pairs_now = bg_walk.get("pairs") or []
+            if len(pairs_now) < 2:
+                return
+            _arm_bg_walk_pending(bg_walk, reason=str(reason_now))
+
+
 def _start_virtualcam(
     *,
     py: Path,
@@ -6360,6 +6636,8 @@ async def _run(args: argparse.Namespace) -> int:
     wall_clock_stop = asyncio.Event()
     wall_clock_task: asyncio.Task | None = None
     wall_clock_stop_logged = False
+    bg_walk_stop = asyncio.Event()
+    bg_walk_task: asyncio.Task | None = None
 
     def _stop_new_turn_after_flag(i: int, *, path: str) -> bool:
         nonlocal wall_clock_stop_logged
@@ -6377,12 +6655,30 @@ async def _run(args: argparse.Namespace) -> int:
         return True
 
     try:
+        bg_pairs = _parse_bg_pose_pairs(args.bg_video, args.pose_json)
+        bg_walk_rng = random.Random()
+        bg_walk: dict[str, Any] = {
+            "active": len(bg_pairs) > 1,
+            "pairs": bg_pairs,
+            "index": 0,
+            "lock": Lock(),
+            "rng": bg_walk_rng,
+            "dwell_ms": (
+                _sample_bg_dwell_ms(bg_walk_rng) if len(bg_pairs) > 1 else 0
+            ),
+            "pose_end_t_ms": int(bg_pairs[0].pose_end_t_ms),
+            "clip_started_mono": time.monotonic(),
+            "epoch": 0,
+            "pending": None,
+        }
+        bg_active_file = sync_dir / "bg_active.json"
+        bg_walk["bg_active_file"] = bg_active_file
         print("[session_loop] start virtualcam", flush=True)
         cam_proc = _start_virtualcam(
             py=py,
             script=virtualcam_script,
             fg_dir=watch_fg_dir,
-            bg_video=Path(args.bg_video).resolve(),
+            bg_video=bg_pairs[0].bg_video,
             fps=int(args.fps),
             width=int(args.width),
             height=int(args.height),
@@ -6395,6 +6691,20 @@ async def _run(args: argparse.Namespace) -> int:
             step_ms=int(args.step_ms),
             frame_offset=0,
         )
+        with bg_walk["lock"]:
+            bg_walk["clip_started_mono"] = time.monotonic()
+        if bg_walk["active"]:
+            pair0 = bg_pairs[0]
+            print(
+                "[bg_walk][start]",
+                f"n={len(bg_pairs)}",
+                "index=0",
+                f"dwell_ms={int(bg_walk['dwell_ms'])}",
+                f"pose_end_t_ms={int(pair0.pose_end_t_ms)}",
+                f"bg_video={pair0.bg_video}",
+                f"pose_json={pair0.pose_json}",
+                flush=True,
+            )
 
         m0_n = _clamp_m0_worker_n(int(getattr(args, "m0_worker_n", 2)))
         m0_worker_ports = _m0_worker_ports_for_n(
@@ -6468,6 +6778,7 @@ async def _run(args: argparse.Namespace) -> int:
         battle_interrupt_lines: list[str] = []
         battle_control_lines: list[dict[str, Any]] = []
         battle_control_active_ref: dict[str, str] = {"value": ""}
+        battle_control_held_after_idle: dict[str, str] = {"value": ""}
         battle_mic_gate_ref: dict[str, str] = {"value": "open"}
         event_live_pcm_drop_ref: dict[str, Any] = {"active": False}
         battle_file_pending_lines: list[str] = []
@@ -6531,7 +6842,7 @@ async def _run(args: argparse.Namespace) -> int:
                     m1_repo=m1_repo,
                     m3_repo=m3_repo,
                     base_cfg=base_cfg,
-                    pose_json=Path(args.pose_json).resolve(),
+                    pose_json=_current_bg_pose_pair(bg_walk).pose_json,
                     mouth_json=mouth_json_current,
                     session_id=str(args.session_id),
                     work_dir=m0_stream_dir_current,
@@ -6645,6 +6956,16 @@ async def _run(args: argparse.Namespace) -> int:
 
         turn_state: dict[str, Any] = {}
         turn_state["event_live_pcm_drop_ref"] = event_live_pcm_drop_ref
+        if bg_walk.get("active") and bg_walk_task is None:
+            bg_walk_task = asyncio.create_task(
+                _bg_pose_walk_loop(
+                    bg_walk=bg_walk,
+                    turn_state=turn_state,
+                    bg_active_file=bg_active_file,
+                    stop_event=bg_walk_stop,
+                ),
+                name="bg_pose_walk",
+            )
         # Phase29hf: session-scoped last-good player clock (reattached after clear).
         playback_clock_guard: dict[str, int] = {
             "played_samples": 0,
@@ -7180,13 +7501,15 @@ async def _run(args: argparse.Namespace) -> int:
                     host=str(args.m0_worker_host),
                     ports=list(m0_worker_ports),
                 )
+                pose_pair = _current_bg_pose_pair(bg_walk)
                 m0_pipeline_ref = _create_m0_pipeline_ref(
                     py=py,
                     m0_repo=m0_repo,
                     m1_repo=m1_repo,
                     m3_repo=m3_repo,
                     base_cfg=base_cfg,
-                    pose_json=Path(args.pose_json).resolve(),
+                    pose_json=pose_pair.pose_json,
+                    bg_walk=bg_walk if bg_walk.get("active") else None,
                     session_id=str(args.session_id),
                     work_dir=m0_stream_dir_current,
                     watch_fg_dir=watch_fg_dir,
@@ -7208,7 +7531,14 @@ async def _run(args: argparse.Namespace) -> int:
                     bg_cursor_file=bg_cursor_file,
                     pose_base_ssot=pose_base_ssot,
                 )
-                turn_state["m0_pipeline_ref"] = m0_pipeline_ref
+                with bg_walk["lock"]:
+                    now_pair = bg_walk["pairs"][int(bg_walk["index"])]
+                    if now_pair.pose_json != pose_pair.pose_json:
+                        _reload_pose_obj_from_head(
+                            m0_pipeline_ref,
+                            now_pair.pose_json,
+                        )
+                    turn_state["m0_pipeline_ref"] = m0_pipeline_ref
                 print(
                     "[m0_pool][turn_ready]",
                     f"turn={int(turn_no)}",
@@ -7443,6 +7773,7 @@ async def _run(args: argparse.Namespace) -> int:
                 if latest_action == "clear":
                     if battle_control_active_ref is not None:
                         battle_control_active_ref["value"] = ""
+                    battle_control_held_after_idle["value"] = ""
 
                     print(
                         "[battle_control][clear]",
@@ -7539,7 +7870,8 @@ async def _run(args: argparse.Namespace) -> int:
                 # 通常ターンの response_trigger は復活させない。
                 # active_control の継続保持は emo 用。text 再送は新規 activate 時のみ。
                 # arbitration: interrupt > control（同時時は interrupt のみ送る）
-                # Phase I1: idle_utterance already sent client text inside mic listen.
+                # Phase I1: idle が先に送ったターンは、その場では control を送らない。
+                # 保持した文は、次に送れる activity 経路で 1 回だけ送る。
                 if idle_utterance_fired:
                     print(
                         "[idle_utterance][activity_path_skip]",
@@ -7554,39 +7886,63 @@ async def _run(args: argparse.Namespace) -> int:
                         f"active={active_control}",
                         flush=True,
                     )
-                if idle_utterance_fired:
-                    pass
-                elif interrupt_text_to_send:
-                    if bool(args.battle_interrupt_file_immediate_send):
-                        # immediate_send 済み。二重送信しない（pending は consume 用に残す）
-                        print(
-                            "[battle_interrupt][activity_path_skip_already_immediate]",
-                            f"turn={turn_no}",
-                            f"text={interrupt_text_to_send}",
-                            flush=True,
-                        )
-                    else:
-                        prompt = _build_battle_interrupt_prompt(
-                            interrupt_text_to_send,
-                            prompt_dir,
-                        )
-                        print(
-                            "[battle_interrupt][activity_path_sent]",
-                            f"turn={turn_no}",
-                            f"text={interrupt_text_to_send}",
-                            f"prompt={prompt}",
-                            flush=True,
-                        )
-                        await session.send_realtime_input(text=prompt)
-                elif control_text_to_send:
+                held_before = str(
+                    battle_control_held_after_idle.get("value", "") or ""
+                )
+                outbound_kind, outbound_text, held_after = (
+                    next_activity_path_outbound(
+                        idle_utterance_fired=bool(idle_utterance_fired),
+                        interrupt_text=interrupt_text_to_send,
+                        control_text=control_text_to_send,
+                        held_control=held_before,
+                        interrupt_already_immediate=bool(
+                            args.battle_interrupt_file_immediate_send
+                        ),
+                    )
+                )
+                battle_control_held_after_idle["value"] = held_after
+                if (
+                    idle_utterance_fired
+                    and control_text_to_send
+                    and not interrupt_text_to_send
+                ):
+                    print(
+                        "[battle_control][activity_path_hold]",
+                        f"turn={turn_no}",
+                        "reason=already_fired_in_mic",
+                        f"text={control_text_to_send}",
+                        flush=True,
+                    )
+                if outbound_kind == "interrupt_already_immediate":
+                    # immediate_send 済み。二重送信しない（pending は consume 用に残す）
+                    print(
+                        "[battle_interrupt][activity_path_skip_already_immediate]",
+                        f"turn={turn_no}",
+                        f"text={outbound_text}",
+                        flush=True,
+                    )
+                elif outbound_kind == "interrupt":
+                    prompt = _build_battle_interrupt_prompt(
+                        outbound_text,
+                        prompt_dir,
+                    )
+                    print(
+                        "[battle_interrupt][activity_path_sent]",
+                        f"turn={turn_no}",
+                        f"text={outbound_text}",
+                        f"prompt={prompt}",
+                        flush=True,
+                    )
+                    await session.send_realtime_input(text=prompt)
+                elif outbound_kind == "control":
                     control_prompt, control_source = format_battle_control_prompt(
-                        control_text_to_send,
+                        outbound_text,
                         prompt_dir,
                     )
                     print(
                         "[battle_control][activity_path_sent]",
                         f"turn={turn_no}",
-                        f"text={control_text_to_send}",
+                        f"text={outbound_text}",
                         f"source={control_source}",
                         f"prompt={control_prompt}",
                         flush=True,
@@ -8359,6 +8715,9 @@ async def _run(args: argparse.Namespace) -> int:
         return 0
 
     finally:
+        bg_walk_stop.set()
+        if bg_walk_task is not None:
+            bg_walk_task.cancel()
         wall_clock_stop.set()
         if wall_clock_task is not None:
             wall_clock_task.cancel()
@@ -8390,8 +8749,18 @@ def main() -> int:
     ap.add_argument("--m0_repo_root", required=True)
     ap.add_argument("--m35_repo_root", required=True)
 
-    ap.add_argument("--pose_json", required=True)
-    ap.add_argument("--bg_video", required=True)
+    ap.add_argument(
+        "--pose_json",
+        action="append",
+        required=True,
+        help="Pose timeline for --bg_video. Repeat the pair for more than one clip.",
+    )
+    ap.add_argument(
+        "--bg_video",
+        action="append",
+        required=True,
+        help="Background mp4. Repeat with a matching --pose_json for more than one clip.",
+    )
 
     ap.add_argument("--turns", type=int, default=2)
     ap.add_argument("--gap_s", type=float, default=0.8)
