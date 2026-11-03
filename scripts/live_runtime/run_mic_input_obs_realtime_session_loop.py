@@ -19,6 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event, Lock, Thread
+
+_THREADING_LOCK_TYPE = type(Lock())
 from typing import Any
 
 import yaml
@@ -2903,15 +2905,18 @@ def _start_event_runtime_file_thread(
             phrase_has_marks = False
             if isinstance(phrase_state, dict):
                 phrase_lock = phrase_state.get("lock")
-                if isinstance(phrase_lock, Lock):
+                if isinstance(phrase_lock, _THREADING_LOCK_TYPE):
                     with phrase_lock:
                         phrase_marks = phrase_state.get("marks")
-                        phrase_has_marks = isinstance(phrase_marks, list) and bool(
-                            phrase_marks
+                        phrase_awaiting = phrase_state.get("awaiting")
+                        phrase_has_marks = (
+                            isinstance(phrase_marks, list) and bool(phrase_marks)
+                        ) or (
+                            isinstance(phrase_awaiting, list) and bool(phrase_awaiting)
                         )
             if phrase_has_marks and isinstance(phrase_event_holder, dict):
                 playback_path = phrase_event_holder.get("playback_state_file")
-                played_now, _pending_now, _sr_now = (
+                played_now, pending_now, _sr_now = (
                     _read_playback_clock_from_state_file(
                         Path(playback_path) if playback_path is not None else None
                     )
@@ -2919,6 +2924,7 @@ def _start_event_runtime_file_thread(
                 _phrase_event_release_marks_at(
                     {"phrase_event_state": phrase_state},
                     int(played_now),
+                    int(pending_now),
                 )
 
             try:
@@ -4025,6 +4031,8 @@ def _enqueue_playback_audio_sync(
         single_chunk=True,
         audio_playback_state_ref=playback_ref,
     )
+    if not bool(getattr(job, "is_idle_silent", False)):
+        _phrase_event_note_model_pcm_enqueued(turn_state)
     # Player ACK is applied by the stdout pump; state_file is the live clock.
     _refresh_playback_clock_guard(turn_state)
 
@@ -5721,8 +5729,29 @@ def _count_nonoverlapping(haystack: str, needle: str) -> int:
         start = found + nlen
 
 
-def _load_phrase_event_rules(path: Path) -> list[tuple[str, str]]:
-    rules: list[tuple[str, str]] = []
+def _count_phrase_occurrences(haystack: str, needle: str, *, fixed: bool) -> int:
+    """fixed: a following '!' is a different sentence, so that hit does not count."""
+    if not fixed:
+        return _count_nonoverlapping(haystack, needle)
+    if not needle:
+        return 0
+    count = 0
+    start = 0
+    nlen = len(needle)
+    while True:
+        found = haystack.find(needle, start)
+        if found < 0:
+            return count
+        after = found + nlen
+        if after < len(haystack) and haystack[after] == "!":
+            start = after
+            continue
+        count += 1
+        start = after
+
+
+def _load_phrase_event_rules(path: Path) -> list[tuple[str, str, bool]]:
+    rules: list[tuple[str, str, bool]] = []
     try:
         raw = Path(path).read_text(encoding="utf-8")
     except OSError:
@@ -5735,7 +5764,9 @@ def _load_phrase_event_rules(path: Path) -> list[tuple[str, str]]:
         phrase_norm = _normalize_phrase_compare_text(phrase)
         if not phrase_norm or not event_id:
             continue
-        rules.append((phrase_norm, event_id))
+        # Trailing '?' stays in the normalized phrase. That rule latches once
+        # per holder and does not move its sample on later model PCM.
+        rules.append((phrase_norm, event_id, phrase_norm.endswith("?")))
     return rules
 
 
@@ -5755,6 +5786,7 @@ def _new_phrase_event_state(
         "rules": rules,
         "counts": [0] * len(rules),
         "marks": [],
+        "awaiting": [],
         "text": "",
         "held_snapshot": "",
         "event_file": event_file,
@@ -5782,6 +5814,132 @@ def _phrase_event_match_text(
     return str(state["text"]), False
 
 
+def _phrase_event_note_model_pcm_enqueued(turn_state: dict[str, Any]) -> None:
+    """Record one non-idle model PCM handoff. Does not read the clock or set the sample."""
+    state = turn_state.get("phrase_event_state")
+    if not isinstance(state, dict):
+        return
+    lock = state.get("lock")
+    if not isinstance(lock, _THREADING_LOCK_TYPE):
+        return
+    with lock:
+        awaiting = state.get("awaiting")
+        if isinstance(awaiting, list):
+            for item in awaiting:
+                if isinstance(item, dict) and not item.get("enqueued"):
+                    item["enqueued"] = True
+        marks = state.get("marks")
+        if isinstance(marks, list):
+            for mark in marks:
+                if isinstance(mark, dict) and not mark.get("fixed"):
+                    mark["extend"] = True
+
+
+def _phrase_event_observe_clock(
+    state: dict[str, Any],
+    played: int,
+    pending: int,
+) -> None:
+    """Set the mark from this poll's clock, after a model PCM enqueue."""
+    lock = state.get("lock")
+    if not isinstance(lock, _THREADING_LOCK_TYPE):
+        return
+    played_i = int(played)
+    end_i = played_i + int(pending)
+    with lock:
+        awaiting = state.get("awaiting")
+        if not isinstance(awaiting, list):
+            awaiting = []
+            state["awaiting"] = awaiting
+        marks = state.get("marks")
+        if not isinstance(marks, list):
+            marks = []
+            state["marks"] = marks
+        prior_marks = len(marks)
+        still: list[dict[str, Any]] = []
+        for item in awaiting:
+            if not isinstance(item, dict):
+                continue
+            if not item.get("enqueued"):
+                still.append(item)
+                continue
+            text_end = int(item.get("text_end", 0) or 0)
+            if end_i <= text_end:
+                still.append(item)
+                continue
+            event_id = str(item.get("event_id") or "")
+            count = int(item.get("count", 0) or 0)
+            marks.append(
+                {
+                    "sample": int(end_i),
+                    "event_id": event_id,
+                    "extend": False,
+                    "count": int(count),
+                    "fixed": bool(item.get("fixed")),
+                    "rule_idx": _phrase_rule_idx(item),
+                }
+            )
+            print(
+                "[phrase_event][mark]",
+                f"event_id={event_id}",
+                f"sample={end_i}",
+                f"count={count}",
+                flush=True,
+            )
+        state["awaiting"] = still
+        for mark in marks[:prior_marks]:
+            if not isinstance(mark, dict):
+                continue
+            sample = int(mark.get("sample", 0) or 0)
+            if played_i >= sample:
+                mark["extend"] = False
+                continue
+            if mark.get("extend") and end_i > sample:
+                mark["sample"] = int(end_i)
+                mark["extend"] = False
+                print(
+                    "[phrase_event][mark]",
+                    f"event_id={str(mark.get('event_id') or '')}",
+                    f"sample={end_i}",
+                    f"count={int(mark.get('count', 0) or 0)}",
+                    flush=True,
+                )
+
+
+def _phrase_rule_idx(item: dict[str, Any]) -> int:
+    try:
+        return int(item.get("rule_idx", -1))
+    except (TypeError, ValueError):
+        return -1
+
+
+def _phrase_event_clear_fixed_rule(state: dict[str, Any], rule_idx: int) -> None:
+    """Caller holds the phrase lock. Drop an unreleased fixed mark for this holder."""
+    idx = int(rule_idx)
+    awaiting = state.get("awaiting")
+    if isinstance(awaiting, list):
+        state["awaiting"] = [
+            item
+            for item in awaiting
+            if not (
+                isinstance(item, dict)
+                and item.get("fixed")
+                and _phrase_rule_idx(item) == idx
+            )
+        ]
+    marks = state.get("marks")
+    if isinstance(marks, list):
+        state["marks"] = [
+            mark
+            for mark in marks
+            if not (
+                isinstance(mark, dict)
+                and mark.get("fixed")
+                and _phrase_rule_idx(mark) == idx
+            )
+        ]
+
+
 def _phrase_event_note_cat_output(turn_state: dict[str, Any], chunk: str) -> None:
     state = turn_state.get("phrase_event_state")
     if not isinstance(state, dict):
@@ -5790,9 +5948,9 @@ def _phrase_event_note_cat_output(turn_state: dict[str, Any], chunk: str) -> Non
     if not rules:
         return
     lock = state.get("lock")
-    if not isinstance(lock, Lock):
+    if not isinstance(lock, _THREADING_LOCK_TYPE):
         return
-    increases: list[tuple[int, int, str, int]] = []
+    increases: list[tuple[int, int, str, int, bool]] = []
     with lock:
         full, replaced = _phrase_event_match_text(
             state, turn_state, str(chunk or "")
@@ -5802,57 +5960,98 @@ def _phrase_event_note_cat_output(turn_state: dict[str, Any], chunk: str) -> Non
         if not isinstance(counts, list) or len(counts) != len(rules):
             counts = [0] * len(rules)
             state["counts"] = counts
-        for idx, (phrase, event_id) in enumerate(rules):
-            n = _count_nonoverlapping(norm, phrase)
+        for idx, rule in enumerate(rules):
+            phrase = str(rule[0])
+            event_id = str(rule[1])
+            fixed = bool(rule[2]) if len(rule) > 2 else False
+            n = _count_phrase_occurrences(norm, phrase, fixed=fixed)
+            if fixed:
+                n = 1 if n > 0 else 0
             prev = 0 if replaced else int(counts[idx])
+            if fixed and (not replaced) and n == 0 and prev > 0:
+                _phrase_event_clear_fixed_rule(state, int(idx))
+                counts[idx] = 0
+                continue
             if n <= prev:
                 if replaced:
                     counts[idx] = int(n)
                 continue
-            increases.append((int(idx), int(n), str(event_id), int(n) - int(prev)))
+            delta = 1 if fixed else int(n) - int(prev)
+            increases.append(
+                (int(idx), int(n), str(event_id), int(delta), bool(fixed))
+            )
         if not increases:
             return
     state_file = turn_state.get("playback_state_file")
     played, pending, _sr = _read_playback_clock_from_state_file(
         Path(state_file) if state_file is not None else None
     )
-    end_sample = int(played) + int(pending)
+    text_end = int(played) + int(pending)
     with lock:
-        marks = state.get("marks")
-        if not isinstance(marks, list):
-            marks = []
-            state["marks"] = marks
+        awaiting = state.get("awaiting")
+        if not isinstance(awaiting, list):
+            awaiting = []
+            state["awaiting"] = awaiting
         counts = state.get("counts")
         if not isinstance(counts, list) or len(counts) != len(rules):
             counts = [0] * len(rules)
             state["counts"] = counts
-        for idx, n, event_id, delta in increases:
+        for idx, n, event_id, delta, fixed in increases:
             for _ in range(int(delta)):
-                marks.append(
-                    {"sample": int(end_sample), "event_id": str(event_id)}
+                awaiting.append(
+                    {
+                        "event_id": str(event_id),
+                        "text_end": int(text_end),
+                        "enqueued": False,
+                        "count": int(n),
+                        "fixed": bool(fixed),
+                        "rule_idx": int(idx),
+                    }
                 )
             counts[idx] = int(n)
-            print(
-                "[phrase_event][mark]",
-                f"event_id={event_id}",
-                f"sample={int(end_sample)}",
-                f"count={int(n)}",
-                flush=True,
-            )
 
 
 def _phrase_event_write(event_file: Path, event_id: str) -> None:
+    # File launch: this directory is on sys.path, and another `scripts`
+    # package can hide `scripts.live_runtime`. Bind the sibling modules
+    # so battle_runtime_admin_api.write_event imports.
+    if "scripts.live_runtime.battle_wall_clock" not in sys.modules:
+        try:
+            importlib.import_module("scripts.live_runtime.battle_wall_clock")
+        except ImportError:
+            sys.modules["scripts.live_runtime.battle_wall_clock"] = (
+                importlib.import_module("battle_wall_clock")
+            )
+    if "scripts.live_runtime.obs_runtime_control" not in sys.modules:
+        try:
+            importlib.import_module("scripts.live_runtime.obs_runtime_control")
+        except ImportError:
+            sys.modules["scripts.live_runtime.obs_runtime_control"] = (
+                importlib.import_module("obs_runtime_control")
+            )
+    if "scripts.live_runtime.prompt_dir_runtime_texts" not in sys.modules:
+        try:
+            importlib.import_module("scripts.live_runtime.prompt_dir_runtime_texts")
+        except ImportError:
+            sys.modules["scripts.live_runtime.prompt_dir_runtime_texts"] = (
+                importlib.import_module("prompt_dir_runtime_texts")
+            )
     from battle_runtime_admin_api import write_event
 
     write_event(event_file=event_file, event_id=event_id)
 
 
-def _phrase_event_release_marks_at(turn_state: dict[str, Any], played: int) -> None:
+def _phrase_event_release_marks_at(
+    turn_state: dict[str, Any],
+    played: int,
+    pending: int = 0,
+) -> None:
     state = turn_state.get("phrase_event_state")
     if not isinstance(state, dict):
         return
+    _phrase_event_observe_clock(state, int(played), int(pending))
     lock = state.get("lock")
-    if not isinstance(lock, Lock):
+    if not isinstance(lock, _THREADING_LOCK_TYPE):
         return
     event_file = state.get("event_file")
     with lock:
