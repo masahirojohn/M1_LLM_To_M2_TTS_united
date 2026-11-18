@@ -32,8 +32,11 @@ _ROUTE_RULES: dict[str, dict[str, Any]] = {
     PROFILE_ZOOM: {
         "label": PROFILE_LABELS[PROFILE_ZOOM],
         "output": {
-            "include": ("CABLE Input",),
-            "exclude": ("CABLE In 16ch",),
+            # This machine's playback name has no letters "CABLE Input".
+            # That playback is CABLE Input. The self-check name
+            # "CABLE Input (VB-Audio Virtual Cable)" matches the same token.
+            "include": ("VB-Audio Virtual Cable",),
+            "exclude": ("CABLE In 16ch", "CABLE Output", "Dummy Output"),
             "kind": "output",
         },
         "input": {

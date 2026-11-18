@@ -31,11 +31,13 @@
 
 | 項目 | 値 |
 | --- | --- |
-| Microphone | **CABLE Output** |
+| Microphone | **マイク (Voicemod)** |
 | Speaker | **Voicemeeter Input (VAIO)** |
 | カメラ | **Unity Video Capture**（`virtualcam OK` のあと） |
 
 使わない Speaker: CABLE Input / システムと同じ / VAIO3 / AUX / In 1–5。
+
+Voicemod の Input device は CABLE Output。hear my voice はオフ。
 
 ---
 
@@ -46,7 +48,7 @@
 ```text
 [出]
   M1 --audio_device     → CABLE Input
-  Zoom Microphone       → CABLE Output
+  Zoom Microphone       → マイク (Voicemod)
 
 [入]
   Zoom Speaker          → Voicemeeter Input (VAIO)     NEVER CABLE Input

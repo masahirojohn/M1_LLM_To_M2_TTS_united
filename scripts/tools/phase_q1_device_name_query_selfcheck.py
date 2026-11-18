@@ -74,10 +74,33 @@ def _expect_refuse(profile: str, devices: list[MmeDevice], needle: str) -> None:
     raise AssertionError(f"expected refuse profile={profile} needle={needle}")
 
 
+def _check_cable_output_names() -> None:
+    jp = [
+        _dev(23, "スピーカー (VB-Audio Virtual Cable)", out=16)
+        if dev.index == 23
+        else dev
+        for dev in _BASE
+    ]
+    _expect_ok("zoom", jp, 23, 9)
+    with_dummy = _BASE + [_dev(20, "Dummy Output (Voicemod)", out=2)]
+    resolved = resolve_audio_route_profile("zoom", devices=with_dummy)
+    assert resolved.output.name == "CABLE Input (VB-Audio Virtual Cable)", resolved
+    assert "Dummy Output" not in resolved.output.name
+    assert "CABLE Output" not in resolved.output.name
+    bare = [
+        _dev(23, "CABLE Input", out=16) if dev.index == 23 else dev
+        for dev in _BASE
+    ]
+    _expect_refuse("zoom", bare, "0件")
+    print("[selfcheck][ok] speaker name and CABLE Input (VB-Audio Virtual Cable)", flush=True)
+
+
 def _check_exclusions() -> None:
     resolved = resolve_audio_route_profile("zoom", devices=_BASE)
+    assert resolved.output.name == "CABLE Input (VB-Audio Virtual Cable)"
     assert "CABLE In 16ch" not in resolved.output.name
     assert "CABLE Output" not in resolved.input.name
+    assert "CABLE Output" not in resolved.output.name
     usb = resolve_audio_route_profile("local_usb", devices=_BASE)
     assert "WebCamera" not in usb.input.name
     print("[selfcheck][ok] exclusions CABLE In 16ch / CABLE Output / WebCamera", flush=True)
@@ -184,6 +207,7 @@ def _check_live_query() -> None:
 def main() -> int:
     _expect_ok("zoom", _BASE, 23, 9)
     _expect_ok("local_usb", _BASE, 17, 1)
+    _check_cable_output_names()
     _check_exclusions()
     _expect_refuse("zoom", [], "0件")
     _expect_refuse(
