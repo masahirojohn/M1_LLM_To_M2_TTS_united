@@ -49,6 +49,7 @@ def _overlay(bg_bgr: np.ndarray, fg_bgra: np.ndarray) -> np.ndarray:
         fg_bgra = cv2.resize(fg_bgra, (w, h), interpolation=cv2.INTER_LINEAR)
 
     alpha = fg_bgra[:, :, 3:4].astype(np.float32) / 255.0
+    alpha = np.where(alpha >= 0.5, 1.0, 0.0).astype(np.float32)
     fg = fg_bgra[:, :, :3].astype(np.float32)
     bg = bg_bgr.astype(np.float32)
 
@@ -64,6 +65,57 @@ def _open_bg_capture(path: Path):
         raise RuntimeError(f"failed to open bg_video: {path}")
 
     return cap
+
+
+def _bg_active_file(sync_meta_file: Path | None) -> Path | None:
+    if sync_meta_file is None:
+        return None
+    return Path(sync_meta_file).resolve().parent / "bg_active.json"
+
+
+def _read_bg_active(path: Path | None) -> tuple[int, Path] | None:
+    """epoch, video from session_loop. Missing file means the single-video open."""
+    if path is None or not Path(path).exists():
+        return None
+    try:
+        raw = Path(path).read_text(encoding="utf-8-sig").strip()
+        if not raw:
+            return None
+        obj = json.loads(raw)
+    except Exception:
+        return None
+    if not isinstance(obj, dict):
+        return None
+    try:
+        epoch = int(obj.get("epoch", 0) or 0)
+    except Exception:
+        return None
+    video = str(obj.get("bg_video", "") or "").strip()
+    if epoch <= 0 or not video:
+        return None
+    return int(epoch), Path(video)
+
+
+def _pose_idx_for_open_bg(
+    pose_idx: int | None,
+    *,
+    shown_fg: int | None,
+    opened_this_tick: bool,
+    snap_fg_floor: int | None,
+) -> tuple[int | None, int | None]:
+    """Keep a just-opened walk clip at frame 0 until a newer FG arrives.
+
+    Returns (pose_idx to use, updated floor). Floor None means the hold is off.
+    """
+    floor = snap_fg_floor
+    if opened_this_tick:
+        return None, floor
+    if floor is not None:
+        if shown_fg is not None and int(shown_fg) > int(floor):
+            floor = None
+        else:
+            return None, floor
+    return pose_idx, floor
 
 
 def _bg_frame_count(cap) -> int:
@@ -107,15 +159,23 @@ def _read_bg_at_frame(
     loop_bg: bool,
     total: int,
     seek_fail_log: bool = True,
+    hold_past_end: bool = False,
 ) -> tuple[bool, object, int]:
     """Seek+read one BG frame (PLAYING audio lock). loop_bg wraps when total>0.
+
+    hold_past_end: a bg_walk clip stays on the last frame instead of wrapping.
+    Single-video --loop_bg leaves hold_past_end false and still wraps.
 
     Verifies delivered POS after seek; on miss, one retry then accept actual
     frame (log [B3_BG_SEEK_FAIL]) so bg_pos cannot silently stick on request idx.
     """
     idx = max(0, int(frame_idx))
+    held_tail = False
     if total > 0:
-        if loop_bg:
+        if hold_past_end and idx >= int(total):
+            idx = int(total) - 1
+            held_tail = True
+        elif loop_bg:
             idx = int(idx % total)
         else:
             idx = min(idx, total - 1)
@@ -123,7 +183,7 @@ def _read_bg_at_frame(
     def _seek_read(want: int) -> tuple[bool, object, int]:
         cap.set(cv2.CAP_PROP_POS_FRAMES, float(want))
         ok_i, bg_i = cap.read()
-        if not ok_i and loop_bg:
+        if not ok_i and loop_bg and not held_tail:
             cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
             ok_i, bg_i = cap.read()
             if ok_i:
@@ -531,13 +591,25 @@ def _effective_playback_state(
     return effective, st_raw
 
 
+def _bake_mouth_id_at(mouth_ids: object, index: int) -> int | None:
+    """One recorded mouth_id. Missing, null, or non-int is not closed (not 0)."""
+    if not isinstance(mouth_ids, list) or index < 0 or index >= len(mouth_ids):
+        return None
+    raw = mouth_ids[index]
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        return None
+    return int(raw)
+
+
 def _l8_abs_pose_fg(
     pose_abs: dict[int, int],
     bg_pos: int,
     frozen_fg: int,
 ) -> int | None:
-    """Existing absolute-pose FG for this BG frame, strictly after the frozen index.
+    """Closed absolute-pose FG for this BG frame, strictly after the frozen index.
 
+    pose_abs keeps, per pose, the newest FG whose recorded mouth_id is 0.
+    A larger open mouth is not stored, so it does not erase that closed FG.
     L8 display pick only. Does not create a frame and does not move audio_ms.
     """
     fg = pose_abs.get(int(bg_pos))
@@ -715,14 +787,18 @@ class _B6PoseBakeFollow:
                 mode = str(rec.get("mode") or "")
                 if fg0 < 0 or n <= 0:
                     continue
+                mouth_ids = rec.get("mouth_ids")
                 for i in range(n):
                     fg_i = int(fg0) + i
                     pose_i = int(pose0) + i
                     self._map[fg_i] = (pose_i, mode)
-                    if mode == "absolute":
-                        prev = self._pose_abs.get(pose_i)
-                        if prev is None or fg_i >= int(prev):
-                            self._pose_abs[pose_i] = fg_i
+                    if mode != "absolute":
+                        continue
+                    if _bake_mouth_id_at(mouth_ids, i) != 0:
+                        continue
+                    prev = self._pose_abs.get(pose_i)
+                    if prev is None or fg_i >= int(prev):
+                        self._pose_abs[pose_i] = fg_i
         except Exception:
             pass
 
@@ -736,9 +812,37 @@ class _B6PoseBakeFollow:
         return int(hit[0]), str(hit[1])
 
     def latest_abs_pose_fg(self, pose: int, *, newer_than: int) -> int | None:
-        """Highest absolute-pose FG already baked at this BG index, if newer."""
+        """Newest absolute FG at this pose with recorded mouth_id 0, if newer.
+
+        Open mouths and FGs with no recorded mouth_id are absent from the
+        index, so a larger open FG does not replace an earlier closed one.
+        Non-PLAYING seq only. Does not move the audio clock.
+        """
         self.poll()
         return _l8_abs_pose_fg(self._pose_abs, int(pose), int(newer_than))
+
+
+def _nonplaying_seq_fg_pick(
+    bake: _B6PoseBakeFollow,
+    *,
+    bg_pos: int,
+    target_frame: int,
+    fg_dir: Path,
+    bg_mode: str,
+) -> int:
+    """Non-PLAYING display index. seq may show a newer closed mouth only.
+
+    Recorded mouth_id 0 and strictly after the frozen frame: the newest such
+    FG that is already on disk. Otherwise the frozen audio frame. Open mouths
+    and rows with no mouth_id do not move the pick. Audio clock stays put.
+    """
+    pick = int(target_frame)
+    if str(bg_mode) != "seq":
+        return pick
+    posed = bake.latest_abs_pose_fg(int(bg_pos), newer_than=int(pick))
+    if posed is not None and _fg_frame_path(fg_dir, int(posed)) is not None:
+        return int(posed)
+    return pick
 
 
 def _b6_delta_log(
@@ -944,6 +1048,9 @@ def main() -> int:
         bg_cursor_file = sync_meta_file.parent / "bg_cursor.json"
 
     cap = _open_bg_capture(bg_video)
+    bg_active_file = _bg_active_file(sync_meta_file)
+    bg_walk_epoch = 0
+    bg_walk_snap_fg_floor: int | None = None
 
     override_until_t = 0.0
     override_active = False
@@ -1023,6 +1130,7 @@ def main() -> int:
 
         while True:
             now_t = time.monotonic()
+            bg_walk_opened_this_tick = False
 
             if override_active and now_t >= override_until_t:
                 try:
@@ -1118,6 +1226,59 @@ def main() -> int:
                         f"[virtualcam_persistent][bg_override_error] {type(e).__name__}: {e}",
                         flush=True,
                     )
+
+            found_walk = _read_bg_active(bg_active_file)
+            if found_walk is not None:
+                walk_epoch, walk_video = found_walk
+                if int(walk_epoch) > int(bg_walk_epoch):
+                    normal_bg_video = walk_video
+                    if not override_active:
+                        try:
+                            next_cap = _open_bg_capture(walk_video)
+                        except Exception as e:
+                            print(
+                                "[virtualcam_persistent][bg_walk_error]",
+                                f"{type(e).__name__}: {e}",
+                                flush=True,
+                            )
+                        else:
+                            try:
+                                cap.release()
+                            except Exception:
+                                pass
+                            cap = next_cap
+                            bg_video = walk_video
+                            bg_total = _bg_frame_count(cap)
+                            try:
+                                cap.set(cv2.CAP_PROP_POS_FRAMES, 0.0)
+                            except Exception:
+                                pass
+                            bg_pos = -1
+                            b3_lock_audio_ms = None
+                            b3_lock_bg_frame = None
+                            b3_lock_frame_offset = None
+                            b3_last_drive_state = None
+                            b3_last_good_playback_state = None
+                            b3_last_playing_audio_ms = None
+                            b3_last_playing_frame_offset = None
+                            last_fg_pose_idx = None
+                            bg_walk_epoch = int(walk_epoch)
+                            bg_walk_opened_this_tick = True
+                            floor_pts = [
+                                int(v)
+                                for v in (last_fg_idx, last_displayed_frame)
+                                if v is not None
+                            ]
+                            bg_walk_snap_fg_floor = (
+                                max(floor_pts) if floor_pts else 0
+                            )
+                            print(
+                                "[virtualcam_persistent][bg_walk]",
+                                f"epoch={int(walk_epoch)}",
+                                f"bg_video={bg_video}",
+                                "open=from_0",
+                                flush=True,
+                            )
 
             # Event overlay: decode from frame 0 at cam fps. Never B3/B7-seek
             # using the live player clock (that snaps to last keyframe).
@@ -1311,8 +1472,16 @@ def main() -> int:
                     )
                     b3_lock_audio_ms = int(a_ms)
                     prev_bg = int(bg_pos) if int(bg_pos) >= 0 else 0
+                    pose_for_lock, bg_walk_snap_fg_floor = _pose_idx_for_open_bg(
+                        last_fg_pose_idx,
+                        shown_fg=last_fg_idx,
+                        opened_this_tick=bg_walk_opened_this_tick,
+                        snap_fg_floor=bg_walk_snap_fg_floor,
+                    )
+                    if pose_for_lock is None and bg_walk_snap_fg_floor is not None:
+                        last_fg_pose_idx = None
                     b3_lock_bg_frame = _b7_relock_bg_frame(
-                        pose_idx=last_fg_pose_idx,
+                        pose_idx=pose_for_lock,
                         fallback_bg=prev_bg,
                     )
                     b3_lock_frame_offset = int(f_off)
@@ -1361,6 +1530,7 @@ def main() -> int:
                     desired,
                     loop_bg=bool(args.loop_bg),
                     total=int(bg_total),
+                    hold_past_end=int(bg_walk_epoch) > 0,
                 )
                 b3_last_drive_state = "PLAYING"
                 b3_bg_mode = "audio"
@@ -1370,10 +1540,18 @@ def main() -> int:
                     relock_reason="turn" if b7_turn_start else None,
                     idle_enter=idle_enter,
                 )
+                pose_for_idle, bg_walk_snap_fg_floor = _pose_idx_for_open_bg(
+                    last_fg_pose_idx,
+                    shown_fg=last_fg_idx,
+                    opened_this_tick=bg_walk_opened_this_tick,
+                    snap_fg_floor=bg_walk_snap_fg_floor,
+                )
+                if pose_for_idle is None and bg_walk_snap_fg_floor is not None:
+                    last_fg_pose_idx = None
                 snap_bg, snap_pos, _ = _b7_rewind_display_bg(
                     cap,
                     reason=b7_reason,
-                    pose_idx=last_fg_pose_idx,
+                    pose_idx=pose_for_idle,
                     display_bg_idx=int(bg_pos),
                     loop_bg=bool(args.loop_bg),
                     total=int(bg_total),
@@ -1513,16 +1691,17 @@ def main() -> int:
                     # Phase 14: non-PLAYING (REBUFFERING/BUFFERING) still prefer FG
                     # at frozen audio_ms / last FG over IDLE_BG-only. Does not
                     # advance audio clock — display order 2 only.
-                    # L8: if seq BG has moved to a pose that already has a later
-                    # absolute FG on disk, show that file. No new render.
+                    # Closed face only: newest absolute FG after the frozen
+                    # frame whose recorded mouth_id is 0. A newer open mouth
+                    # stays off. No new render. Audio clock stays frozen.
                     target_i = int(target["target_frame"])
-                    pick = target_i
-                    if str(b3_bg_mode) == "seq":
-                        posed = b6_bake.latest_abs_pose_fg(
-                            int(bg_pos), newer_than=int(target_i)
-                        )
-                        if posed is not None and _fg_frame_path(fg_dir, posed) is not None:
-                            pick = int(posed)
+                    pick = _nonplaying_seq_fg_pick(
+                        b6_bake,
+                        bg_pos=int(bg_pos),
+                        target_frame=target_i,
+                        fg_dir=fg_dir,
+                        bg_mode=str(b3_bg_mode),
+                    )
                     cand = _fg_frame_path(fg_dir, pick)
                     if cand is not None:
                         fg_path = cand
@@ -1572,10 +1751,22 @@ def main() -> int:
                             )
                             pose_i = last_fg_pose_idx
                             pose_m = last_fg_pose_mode
-                            if pose_i is None and shown_idle is not None:
+                            if (
+                                pose_i is None
+                                and shown_idle is not None
+                                and not bg_walk_opened_this_tick
+                            ):
                                 pose_i, pose_m = b6_bake.lookup(shown_idle)
                                 last_fg_pose_idx = pose_i
                                 last_fg_pose_mode = pose_m
+                            pose_i, bg_walk_snap_fg_floor = _pose_idx_for_open_bg(
+                                pose_i,
+                                shown_fg=shown_idle,
+                                opened_this_tick=bg_walk_opened_this_tick,
+                                snap_fg_floor=bg_walk_snap_fg_floor,
+                            )
+                            if pose_i is None and bg_walk_snap_fg_floor is not None:
+                                last_fg_pose_idx = None
                             (
                                 bg,
                                 bg_pos,
@@ -1716,7 +1907,13 @@ def main() -> int:
                 last_fg = fg
                 if display_frame_idx is not None:
                     last_fg_idx = int(display_frame_idx)
-                    last_fg_pose_idx, last_fg_pose_mode = b6_bake.lookup(last_fg_idx)
+                    if bg_walk_opened_this_tick:
+                        last_fg_pose_idx = None
+                        last_fg_pose_mode = ""
+                    else:
+                        last_fg_pose_idx, last_fg_pose_mode = b6_bake.lookup(
+                            last_fg_idx
+                        )
 
             shown_now = (
                 int(display_frame_idx)
@@ -1733,10 +1930,22 @@ def main() -> int:
             )
             pose_i = last_fg_pose_idx
             pose_m = last_fg_pose_mode
-            if pose_i is None and shown_now is not None:
+            if (
+                pose_i is None
+                and shown_now is not None
+                and not bg_walk_opened_this_tick
+            ):
                 pose_i, pose_m = b6_bake.lookup(shown_now)
                 last_fg_pose_idx = pose_i
                 last_fg_pose_mode = pose_m
+            pose_i, bg_walk_snap_fg_floor = _pose_idx_for_open_bg(
+                pose_i,
+                shown_fg=shown_now,
+                opened_this_tick=bg_walk_opened_this_tick,
+                snap_fg_floor=bg_walk_snap_fg_floor,
+            )
+            if pose_i is None and bg_walk_snap_fg_floor is not None:
+                last_fg_pose_idx = None
             (
                 bg,
                 bg_pos,

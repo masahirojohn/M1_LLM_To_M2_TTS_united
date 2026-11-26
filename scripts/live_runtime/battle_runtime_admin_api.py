@@ -15,6 +15,7 @@ try:
         LAST_MINUTE_CONTROL_FILE,
         resolve_last_minute_control_text,
         resolve_leadership_control_text,
+        rage_interrupt_click_ns,
         resolve_leadership_interrupt_text,
         resolve_leadership_open_text,
         resolve_normal_conversation_text,
@@ -28,6 +29,7 @@ except ImportError:
         FALLBACK_NORMAL_CONVERSATION,
         FALLBACK_ZOOM_LEADERSHIP_CONTROL,
         LAST_MINUTE_CONTROL_FILE,
+        rage_interrupt_click_ns,
         resolve_last_minute_control_text,
         resolve_leadership_control_text,
         resolve_leadership_interrupt_text,
@@ -71,7 +73,7 @@ PLAYBACK_STATE_STALE_MS = 2000.0
 _MOUTH_CLOSED_TAIL_FRAMES = 8
 _MOUTH_RELATIVE = Path("01_audio_stream_bridge") / "stream_mouth" / "mouth.json"
 
-EVENT_CATALOG_MAX = 10
+EVENT_CATALOG_MAX = 30
 
 VAD_PROFILE_ALLOWED_SILENCE_MS = frozenset({250, 350})
 
@@ -115,6 +117,9 @@ def write_interrupt(
         "text": str(text),
         "expire_sec": float(expire_sec),
     }
+    click_ns = rage_interrupt_click_ns(prompt_dir)
+    if click_ns is not None:
+        payload["click_ns"] = click_ns
 
     write_json(interrupt_file, payload)
 

@@ -6900,6 +6900,61 @@ def _call_watch_stream_mouth_and_render_m0(kwargs: dict[str, Any]) -> dict[str, 
     return _watch_stream_mouth_and_render_m0(**filtered)
 
 
+def _remove_other_session_dirs(parent: Path, session_id: str) -> list[str]:
+    """Remove other session directories directly under parent.
+
+    Looks only at parent’s immediate children. Keeps the directory named
+    session_id. Does not remove files or symlinks.
+    """
+    if not session_id.strip():
+        return []
+    if (not parent.exists()) or (not parent.is_dir()):
+        return []
+    parent_resolved = parent.resolve()
+    removed: list[str] = []
+    for child in parent.iterdir():
+        if child.name == session_id:
+            continue
+        if child.is_symlink():
+            continue
+        if not child.is_dir():
+            continue
+        try:
+            resolved_parent = child.resolve().parent
+        except OSError:
+            continue
+        if resolved_parent != parent_resolved:
+            continue
+        try:
+            shutil.rmtree(child)
+        except Exception as exc:
+            print(
+                f"[session_loop][clean_previous_sessions] path={child} exc={exc!r}",
+                flush=True,
+            )
+            continue
+        removed.append(child.name)
+    return removed
+
+
+def _remove_other_session_dirs_background(parent: Path, session_id: str) -> None:
+    try:
+        removed_previous_sessions = _remove_other_session_dirs(parent, session_id)
+    except Exception as exc:
+        print(
+            f"[session_loop][clean_previous_sessions] path={parent} exc={exc!r}",
+            flush=True,
+        )
+        return
+    removed_previous_text = (
+        ",".join(removed_previous_sessions) if removed_previous_sessions else "none"
+    )
+    print(
+        f"[session_loop][clean_previous_sessions] removed={removed_previous_text}",
+        flush=True,
+    )
+
+
 async def _run(args: argparse.Namespace) -> int:
     print(
         "[debug][run_entry]",
@@ -6983,6 +7038,16 @@ async def _run(args: argparse.Namespace) -> int:
     py = m1_repo / ".venv" / "Scripts" / "python.exe"
 
     out_root = m1_repo / "out" / "obs_realtime_session_loop" / str(args.session_id)
+    clean_previous_sessions_thread = Thread(
+        target=_remove_other_session_dirs_background,
+        args=(out_root.parent, str(args.session_id)),
+        daemon=True,
+    )
+    clean_previous_sessions_thread.start()
+    print(
+        "[session_loop][clean_previous_sessions] started",
+        flush=True,
+    )
     pipeline_dir = out_root / "01_audio_input_smoke_pipeline"
 
     # turnごとに作るため、ここでは初期化しない

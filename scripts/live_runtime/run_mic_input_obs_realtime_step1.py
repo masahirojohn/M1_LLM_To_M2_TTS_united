@@ -654,6 +654,7 @@ def _pose_abs_window_ms(
     base_ms = int(pose_base_frame) * int(step)
     return int(base_ms + int(t0_ms)), int(base_ms + int(t1_ms))
 
+
 def _ideal_pose_base_from_displayed_bg(
     *,
     bg_pos: int,
@@ -688,6 +689,7 @@ def _ideal_pose_base_from_displayed_bg(
     base_ms = float(base_samples) * 1000.0 / float(sr)
     audio_ms = int(player_ms - base_ms)
     return int(bg_pos) - int(audio_ms) // int(step)
+
 
 def _read_live_playback_clock(
     ref: dict[str, Any] | None,
@@ -757,6 +759,37 @@ def _read_live_playback_clock(
         return f_played, f_pending, f_sr, committed
     return played, pending_ms, sr, committed
 
+
+def _note_baked_pose_span(
+    m0_pipeline_ref: dict[str, Any],
+    *,
+    fg0: int,
+    n: int,
+    pose0: int,
+    mode: str,
+) -> None:
+    """Remember one single-path bake. bg_walk clip-local indexes are not stored."""
+    if str(mode) == "bg_walk" or int(n) <= 0:
+        return
+    index = m0_pipeline_ref.get("pose_fg_index")
+    if not isinstance(index, dict):
+        return
+    span = {
+        int(fg0) + i: (int(pose0) + i, str(mode))
+        for i in range(int(n))
+    }
+    lock = m0_pipeline_ref.get("lock")
+
+    def _put() -> None:
+        index.update(span)
+
+    if lock is not None:
+        with lock:
+            _put()
+    else:
+        _put()
+
+
 def _provisional_displayed_pose_base(m0_pipeline_ref: dict[str, Any]) -> int | None:
     """Absolute BGV frame on screen when this turn's audio_ms is 0.
 
@@ -795,6 +828,162 @@ def _provisional_displayed_pose_base(m0_pipeline_ref: dict[str, Any]) -> int | N
     return int(ideal)
 
 
+def _bg_walk_pose_window_ms(
+    *,
+    clip_started_mono: float,
+    pose_end_t_ms: int,
+    t0_ms: int,
+    t1_ms: int,
+    step_ms: int,
+    now_mono: float | None = None,
+) -> tuple[int, int]:
+    """Clip-local pose window from the file head. Does not read audio_ms."""
+    step = max(1, int(step_ms))
+    now = time.monotonic() if now_mono is None else float(now_mono)
+    elapsed = int((float(now) - float(clip_started_mono)) * 1000.0)
+    if elapsed < 0:
+        elapsed = 0
+    end_ms = int(pose_end_t_ms)
+    if end_ms > 0 and elapsed > end_ms:
+        elapsed = end_ms
+    local0 = (int(elapsed) // int(step)) * int(step)
+    span = int(t1_ms) - int(t0_ms)
+    if span < int(step):
+        span = int(step)
+    return int(local0), int(local0) + int(span)
+
+
+def _reload_pose_obj_from_head(m0_pipeline_ref: dict[str, Any], pose_json: Path) -> None:
+    """Replace the one loaded pose file. The caller restarts the clip at t_ms 0."""
+    loaded = _load_json(Path(pose_json))
+    lock = m0_pipeline_ref.get("lock")
+
+    def _apply() -> None:
+        m0_pipeline_ref["pose_obj"] = loaded
+
+    if lock is not None:
+        with lock:
+            _apply()
+    else:
+        _apply()
+    print(
+        "[bg_walk][pose_reload]",
+        f"pose_json={Path(pose_json)}",
+        "from_t_ms=0",
+        flush=True,
+    )
+
+
+def _write_bg_active(path: Path, *, bg_video: Path, epoch: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"bg_video": str(bg_video), "epoch": int(epoch)}
+    text = json.dumps(payload, ensure_ascii=False)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
+def _commit_bg_walk_pending(
+    m0_pipeline_ref: dict[str, Any],
+    bg_walk: dict[str, Any],
+) -> float | None:
+    """Apply one armed pair. Caller holds bg_walk lock.
+
+    The clip clock, pose head, bg_active, and [bg_walk][switch] move here,
+    on the chunk that will bake. Returns that origin so the same chunk's
+    window elapsed is 0. No pending leaves the clock untouched.
+    """
+    pending = bg_walk.get("pending")
+    if not isinstance(pending, dict):
+        return None
+    pose_json = Path(pending["pose_json"])
+    bg_video = Path(pending["bg_video"])
+    _reload_pose_obj_from_head(m0_pipeline_ref, pose_json)
+    bg_walk["pose_obj"] = m0_pipeline_ref.get("pose_obj")
+    epoch = int(bg_walk.get("epoch") or 0) + 1
+    bg_walk["index"] = int(pending["index"])
+    bg_walk["dwell_ms"] = int(pending["dwell_ms"])
+    bg_walk["pose_end_t_ms"] = int(pending["pose_end_t_ms"])
+    bg_walk["epoch"] = int(epoch)
+    bg_walk["pending"] = None
+    active_path = bg_walk.get("bg_active_file")
+    if active_path is not None:
+        try:
+            _write_bg_active(
+                Path(active_path),
+                bg_video=bg_video,
+                epoch=int(epoch),
+            )
+        except Exception as e:
+            print(
+                "[bg_walk][write_error]",
+                f"{type(e).__name__}: {e}",
+                flush=True,
+            )
+    origin = time.monotonic()
+    bg_walk["clip_started_mono"] = float(origin)
+    print(
+        "[bg_walk][switch]",
+        f"reason={pending.get('reason')}",
+        f"from={int(pending.get('from_index') or 0)}",
+        f"to={int(pending['index'])}",
+        f"dwell_ms={int(pending['dwell_ms'])}",
+        f"pose_end_t_ms={int(pending['pose_end_t_ms'])}",
+        f"bg_video={bg_video}",
+        f"pose_json={pose_json}",
+        flush=True,
+    )
+    return float(origin)
+
+
+def _bg_walk_clock_for_chunk(
+    m0_pipeline_ref: dict[str, Any],
+    bg_walk: dict[str, Any],
+) -> tuple[float, int, Any, float | None]:
+    """Caller holds bg_walk lock. Apply pending once, then read the clip clock."""
+    applied_origin = _commit_bg_walk_pending(m0_pipeline_ref, bg_walk)
+    clip_started = float(bg_walk.get("clip_started_mono") or 0.0)
+    pose_end_t_ms = int(bg_walk.get("pose_end_t_ms") or 0)
+    pose_src = bg_walk.get("pose_obj")
+    if pose_src is None:
+        pose_src = m0_pipeline_ref.get("pose_obj")
+    return clip_started, pose_end_t_ms, pose_src, applied_origin
+
+
+def _existing_mouth_ids_for_bake(
+    mouth_chunk: Any,
+    *,
+    n: int,
+    step_ms: int,
+) -> list[int | None]:
+    """Mouth already on this slice, one id per FG, in fg order.
+
+    FG i is at local t = i * step_ms (slice is shifted to t0). The id is the
+    last frame at or before that t which already has mouth_id. The t=0 carry
+    is that existing mouth. A frame with no mouth_id is not closed (not 0).
+    """
+    count = max(0, int(n))
+    frames = _as_frames(mouth_chunk)
+    step = max(1, int(step_ms))
+    out: list[int | None] = []
+    for i in range(count):
+        local_t = i * step
+        held: int | None = None
+        for fr in frames:
+            if _frame_t_ms(fr) > local_t:
+                break
+            if "mouth_id" not in fr:
+                continue
+            raw = fr.get("mouth_id")
+            if raw is None or isinstance(raw, bool):
+                continue
+            try:
+                held = int(raw)
+            except (TypeError, ValueError):
+                continue
+        out.append(held)
+    return out
+
 
 def _b6_append_pose_bake(
     watch_fg_dir: Path | None,
@@ -803,16 +992,32 @@ def _b6_append_pose_bake(
     n: int,
     pose0: int,
     mode: str,
+    mouth_ids: list[int | None] | None = None,
 ) -> None:
     """B6 obs only: record baked pose.json index per FG. No render/sync change."""
     if watch_fg_dir is None or int(n) <= 0:
         return
-    rec = {
+    rec: dict[str, Any] = {
         "fg0": int(fg0),
         "n": int(n),
         "pose0": int(pose0),
         "mode": str(mode),
     }
+    if mouth_ids is not None:
+        ids: list[int | None] = []
+        for i in range(int(n)):
+            if i >= len(mouth_ids):
+                ids.append(None)
+                continue
+            raw = mouth_ids[i]
+            if raw is None or isinstance(raw, bool):
+                ids.append(None)
+                continue
+            try:
+                ids.append(int(raw))
+            except (TypeError, ValueError):
+                ids.append(None)
+        rec["mouth_ids"] = ids
     path = Path(watch_fg_dir) / "_b6_fg_pose_idx.jsonl"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1077,6 +1282,8 @@ def _inline_emo_id_to_expression(emo_id: str | None) -> str:
         "1_1": "happy",
         "1_2": "happy",
         "2_0": "surprised",
+        "2_1": "angry",
+        "2_2": "angry",
         "9_1": "sad",
         "9_2": "sad",
     }
@@ -1226,6 +1433,8 @@ def _default_expr_chunk(
         "1_1": "happy",
         "1_2": "happy",
         "2_0": "surprised",
+        "2_1": "angry",
+        "2_2": "angry",
         "9_1": "sad",
         "9_2": "sad",
     }
@@ -1522,6 +1731,7 @@ def _create_m0_pipeline_ref(
     close_mouth_id: int = 0,
     bg_cursor_file: Path | None = None,
     pose_base_ssot: dict[str, Any] | None = None,
+    bg_walk: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     chunks_root = work_dir / "stream_chunks"
     chunks_root.mkdir(parents=True, exist_ok=True)
@@ -1576,7 +1786,11 @@ def _create_m0_pipeline_ref(
         "pose_base_pending_logged": False,
         # fo-unaligned slice index. Not pose_base_frame; ok_audio may still freeze later.
         "pose_provisional_abs": None,
+        # fg -> (pose, mode) for the seq utterance-start line. Not a pose_base freeze.
+        "pose_fg_index": {},
         "pose_base_ssot": pose_base_ssot if isinstance(pose_base_ssot, dict) else {"last_good": None},
+        # Multi-pair BGV only. Absent on the single --bg_video / --pose_json path.
+        "bg_walk": bg_walk if isinstance(bg_walk, dict) and bg_walk.get("active") else None,
     }
 
 
@@ -1605,68 +1819,106 @@ def _m0_pipeline_render_one_chunk_sync(
 
     t_slice0 = time.perf_counter()
     # Phase B5/B5hf2: pose follows fo-aligned PLAYING ideal_base; mouth turn-local.
-    pose_base, pose_clock_mode = _ensure_pose_base_frame(m0_pipeline_ref)
-    if pose_clock_mode == "turn_local":
-        # B5 absolute index of the BGV on screen. Do not slice the pose
-        # file at t_ms=0, and do not store this as pose_base_frame:
-        # fo-aligned ok_audio is still the only freeze.
-        live = m0_pipeline_ref.get("pose_provisional_abs")
-        if live is None:
-            computed = _provisional_displayed_pose_base(m0_pipeline_ref)
-            pipe_lock = m0_pipeline_ref.get("lock")
-
-            def _store_provisional() -> int | None:
-                current = m0_pipeline_ref.get("pose_provisional_abs")
-                if current is not None:
-                    return int(current)
-                if computed is None:
-                    return None
-                m0_pipeline_ref["pose_provisional_abs"] = int(computed)
-                print(
-                    "[sync][B5_POSE_BASE]",
-                    f"pose_slice={int(computed)}",
-                    "bg_cursor=displayed_bg",
-                    "mode=provisional_abs",
-                    f"frame_offset={int(m0_pipeline_ref.get('frame_offset', 0) or 0)}",
-                    f"step_ms={int(step_ms)}",
-                    flush=True,
+    # Multi-pair walk slices the current pose from its own head on the clip clock.
+    bg_walk = m0_pipeline_ref.get("bg_walk")
+    if isinstance(bg_walk, dict) and bg_walk.get("active"):
+        walk_lock = bg_walk.get("lock")
+        if walk_lock is not None:
+            with walk_lock:
+                clip_started, pose_end_t_ms, pose_src, applied_origin = (
+                    _bg_walk_clock_for_chunk(m0_pipeline_ref, bg_walk)
                 )
-                return int(computed)
+        else:
+            clip_started, pose_end_t_ms, pose_src, applied_origin = (
+                _bg_walk_clock_for_chunk(m0_pipeline_ref, bg_walk)
+            )
+        # applied_origin is this chunk's stamp. Later chunks use wall elapsed.
+        pose_t0_ms, pose_t1_ms = _bg_walk_pose_window_ms(
+            clip_started_mono=float(clip_started),
+            pose_end_t_ms=int(pose_end_t_ms),
+            t0_ms=int(t0_ms),
+            t1_ms=int(t1_ms),
+            step_ms=int(step_ms),
+            now_mono=applied_origin,
+        )
+        pose_clock_mode = "bg_walk"
+    else:
+        pose_base, pose_clock_mode = _ensure_pose_base_frame(m0_pipeline_ref)
+        if pose_clock_mode == "turn_local":
+            # B5 absolute index of the BGV on screen. Do not slice the pose
+            # file at t_ms=0, and do not store this as pose_base_frame:
+            # fo-aligned ok_audio is still the only freeze.
+            live = m0_pipeline_ref.get("pose_provisional_abs")
+            if live is None:
+                computed = _provisional_displayed_pose_base(m0_pipeline_ref)
+                pipe_lock = m0_pipeline_ref.get("lock")
 
-            if pipe_lock is not None:
-                with pipe_lock:
+                def _store_provisional() -> int | None:
+                    current = m0_pipeline_ref.get("pose_provisional_abs")
+                    if current is not None:
+                        return int(current)
+                    if computed is None:
+                        return None
+                    m0_pipeline_ref["pose_provisional_abs"] = int(computed)
+                    print(
+                        "[sync][B5_POSE_BASE]",
+                        f"pose_slice={int(computed)}",
+                        "bg_cursor=displayed_bg",
+                        "mode=provisional_abs",
+                        f"frame_offset={int(m0_pipeline_ref.get('frame_offset', 0) or 0)}",
+                        f"step_ms={int(step_ms)}",
+                        flush=True,
+                    )
+                    return int(computed)
+
+                if pipe_lock is not None:
+                    with pipe_lock:
+                        live = _store_provisional()
+                else:
                     live = _store_provisional()
+            if live is not None:
+                pose_base = int(live)
+                pose_clock_mode = "provisional_abs"
+                pose_t0_ms, pose_t1_ms = _pose_abs_window_ms(
+                    t0_ms=int(t0_ms),
+                    t1_ms=int(t1_ms),
+                    pose_base_frame=int(pose_base),
+                    step_ms=int(step_ms),
+                )
             else:
-                live = _store_provisional()
-        if live is not None:
-            pose_base = int(live)
-            pose_clock_mode = "provisional_abs"
+                pose_t0_ms, pose_t1_ms = int(t0_ms), int(t1_ms)
+        else:
             pose_t0_ms, pose_t1_ms = _pose_abs_window_ms(
                 t0_ms=int(t0_ms),
                 t1_ms=int(t1_ms),
                 pose_base_frame=int(pose_base),
                 step_ms=int(step_ms),
             )
-        else:
-            pose_t0_ms, pose_t1_ms = int(t0_ms), int(t1_ms)
-    else:
-        pose_t0_ms, pose_t1_ms = _pose_abs_window_ms(
-            t0_ms=int(t0_ms),
-            t1_ms=int(t1_ms),
-            pose_base_frame=int(pose_base),
-            step_ms=int(step_ms),
-        )
+        pose_src = m0_pipeline_ref.get("pose_obj")
     pose_chunk = _slice_shift_timeline(
-        m0_pipeline_ref["pose_obj"], pose_t0_ms, pose_t1_ms
+        pose_src, pose_t0_ms, pose_t1_ms
     )
     mouth_chunk = _slice_shift_timeline(mouth_obj, t0_ms, t1_ms)
     # B6 obs: bake map for VirtualCam overlay Δ. Does not change slice/render.
+    n_fg = int(frame1) - int(frame0)
+    _note_baked_pose_span(
+        m0_pipeline_ref,
+        fg0=int(m0_pipeline_ref.get("frame_offset", 0) or 0) + int(frame0),
+        n=n_fg,
+        pose0=int(pose_t0_ms) // max(1, int(step_ms)),
+        mode=str(pose_clock_mode),
+    )
     _b6_append_pose_bake(
         m0_pipeline_ref.get("watch_fg_dir"),
         fg0=int(m0_pipeline_ref.get("frame_offset", 0) or 0) + int(frame0),
-        n=int(frame1) - int(frame0),
+        n=n_fg,
         pose0=int(pose_t0_ms) // max(1, int(step_ms)),
         mode=str(pose_clock_mode),
+        mouth_ids=_existing_mouth_ids_for_bake(
+            mouth_chunk,
+            n=n_fg,
+            step_ms=int(step_ms),
+        ),
     )
 
     effective_emo_id = m0_pipeline_ref.get("inline_emo_id")
