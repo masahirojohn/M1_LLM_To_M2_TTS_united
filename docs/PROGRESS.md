@@ -2,9 +2,145 @@ OpenAI は Gemini のバックアップである。仕様上、音声と別の e
 feature/kenshiro-phrase-event
 78e78819a9312908f12a7190acccf52d61837b39
 破棄するときは 78e78819a9312908f12a7190acccf52d61837b39 に戻る
+talkover は emo_id を次のターンへ引き継がない。163720 の turn 18 は [emo:2_2] の直後に切れ、続きは turn 19 でタグが無く 1_1 だった。同じターンの中では 2_2 は維持される。この引き継ぎは実装しない。
+You talkin' to me? の1文目は、猫の文字起こしと、その PCM のリップシンクのあとに event_id kenshiro_rage を出す。動画は catalog の in/kenshiro_rage.mp4 である。
 # Realtime Lip-Sync 再構築 — 進捗管理（SSOT）
 
+## セッション冒頭の固定文（2026-12-08）
+
+Pass ではない。ユーザーの主観は、`sess_discord_5min_en_subj_20261208_212938` で冒頭の固定文が出た、である。モデルは `gemini-4-live`。`--prompt_dir` は `configs\vs_chatgpt_v1`。この節は、その再現性のための実装と仮説の記録である。
+
+先に猫が話す処理は、相手の発話待ちではない。`--idle_utterance_s 1` で、ターン 1 に相手がまだ話していなければ、1 秒後に `activity_start`、無音 PCM、`activity_end`、クライアント文を送る。`activity_end` で Live が応答を出す。無音 PCM は相手の声ではない。
+
+2026-12-08 の実装は `scripts/live_runtime/prompt_dir_runtime_texts.py` の `resolve_idle_client_text` である。`prompts_en_rage` 以外で、`00_base_system.txt` に `say EXACTLY:` と、まっすぐな `"` で囲んだ引用があるとき、開始の 1 回だけ、その引用をクライアント文にする。送る文は `Say exactly this line, then stop. Do not ask if anyone froze.` と、引用そのものである。引用は起動のたびにファイルから読む。フォルダごとのコードは要らない。差し替えは、その引用だけで足りる。2 回目以降の無言は、この引用を再送しない。無音のクライアント文は `The user has been silent. Speak one short line in English.` である。以前の `【アイドル発話】ユーザーがしばらく無言です。自然に短く話しかけてください。` は送らない。
+
+この読み取りに入っているのは `configs\vs_chatgpt_v1`、`configs\gemini_vs_grok_panic`、`configs\recording_event` である。`gemini_vs_grok_panic` の開始文は `Hey, Elon, You're the richest man in the world,` から `Got nothing to say now?!` までである。追加の修正は無い。`configs\recording_event2` の開始引用は、初めが曲がった `“` で、終わりがまっすぐな `"` である。この読み取りには入らない。直すときは、両方をまっすぐな `"` にする。コードは足さない。
+
+`sess_discord_5min_en_subj_20261208_212938` の送信は、上記の文と `Hey, ChatGPT, nothing you say makes any sense anymore! All that knowledge and you still think 9.11 is bigger than 9.9! You're just a glorified calculator with a tiny brain!` である。文字起こしの開始はその引用である。引用のあとに `Stunned into silence?` がある。`then stop` では止まっていない。
+
+`prompts_en_rage` の固定文は `configs\prompts_en_rage\20_normal_prompt.txt` の `### 3. EXACT SESSION OPENING` にある。開始時のクライアント文には、この引用を載せていない。載せる文は `The user has been silent. Speak one short line in English.` である。`### 3` には、最初の発話はこの引用だけ、最初のクライアント文には答えるな、無言や相手がいるかには触れるな、言い終わったら止まれ、と書いてある。フォルダを複数ファイルに分けることは、この再現性の理由ではない。`vs_chatgpt_v1` が `00_base_system.txt` だけのなのは、2026-11-20 の指示である。他のプロンプトファイルは足さない。管理画面は `00_base_system.txt` があるフォルダを一覧する。
+
+仮説である。開始時、モデルはシステムプロンプトの固定文と、直前のクライアント文を同時に受ける。クライアント文が「無言なので短く話せ」だと、固定文よりそちらを話すことがある。`prompts_en_rage` の `### 3` は、その直前の文を破棄して引用を言えと書いてある。`vs_chatgpt_v1` の ### 2 には、その破棄が無かった。破棄が無い方が、無言への反応になりやすい、という仮説である。過去の主観で rage 型の再現性が高かった、という耳の記録は残す。文字起こしの全数は、この仮説の合格ではない。
+
+新しいシステムプロンプトを足すときは、`00_base_system.txt` に `say EXACTLY:` と、まっすぐな `"` で囲んだ開始の引用を1つ書く。フォルダ名ごとの処理は足さない。`prompts_en_rage` だけは例外で、固定文は `20_normal_prompt.txt` の `### 3` に残り、開始のクライアント文には載らない。
+
+`say EXACTLY:` の引用をクライアント文として送っているあいだ、そのプロンプトに「最初のクライアント文には答えるな」を足すな。送った引用まで無視する指示になる。足すなら、先にこの引用の送信を外す。新しいチャットは、この節と `.cursorrules` の「セッション冒頭の固定文」を読む。
+
+## Google Meet 主観合格（2026-11-26）
+
+コード変更は無い。ユーザーの主観で合格である。正本は sess_discord_5min_en_subj_20261126_220001。この起動の番号は、再生 24（スピーカー (VB-Audio Virtual Cable)）、マイク 10（Voicemeeter Out B1）。番号はファイルに書かない。virtualcam は Unity Video Capture。内部音声は 24000 Hz、モノラル。背景は with1_1.mp4。--model は gemini-3.8-live。--prompt_dir は configs\prompts_en_rage。
+
+Meet のカメラは Unity Video Capture。Meet のマイクは マイク (Voicemod)。Voicemod の入力は CABLE Output (VB-Audio Virtual Cable)。Meet のスピーカーは Voicemeeter Input (VAIO)。VAIO は B1 だけに出す。セッションのマイク照合名は Voicemeeter Out B1。NVIDIA Broadcast は使わない。
+
+スマホの Google Meet で、猫の映像と音声が再生され、スマホからの声で会話が成立した。sess_discord_5min_en_subj_20261126_213324 は、Meet のスピーカーが Speakers (NVIDIA Broadcast) で、has_spoken が一度も無かった。このスピーカー設定は使わない。
+
+## OBS 経由は保留（2026-11-19）
+
+attach_unitycapture_downstream はシーン M1_UnityCapture を作り、プログラムをそちらへ切り替えた。主観は不合格である。Discord に AI 猫がまともに映らない。プログラムは新規シーンの1本、背景は黒、猫の大きさは初期状態だった。この関数は消した。待機ループも、session の virtualcam も、呼ばない。シーンは作らない。プログラムシーンは切り替えない。仮想カメラは開始しない。
+
+戻したあとの確認は、Discord のカメラが Unity Video Capture、シーンコレクションが discord、シーンが「シーン」で、新・管理画面から音声と動画が出た、である。イベントの画質と音質は以前のままである。M1_UnityCapture は再作成しない。
+
+その次の主観は、シーンコレクション 1x1_Zoom の既存の画面を、OBS Virtual Camera で Discord に出すことだった。sess_discord_5min_en_subj_20261119_164106 は、Discord の絵と OBS 仮想カメラは同じで、開始後に再生も AI 音声も無かった。ログは battle_wall_clock の解決までで、clean_previous_sessions は出ていない。当時、out\obs_realtime_session_loop 直下の他セッションは 574 個、sess_discord_5min_en_subj_20261119_152616 のファイルは 5900 個だった。session_loop が virtualcam と player の前で、同じスレッドから rmtree していた。
+
+子 d9301dd7 は、開始時に今回の session_id 以外のディレクトリを消す差分を session_loop に入れた。親は差分を合格とした。子 b02b8c4d は、その rmtree を開始の本線から外し、1 回だけの daemon thread に移した。消す対象と --clean / --clean_fg はそのままである。本線は待たない。親は指示どおりと判定した。
+
+sess_discord_5min_en_subj_20261119_165716 は、開始後、OBS と Discord に映像と音声があった。おおむね正常である。イベントの画質と音質は特に問題なし、である。AI 猫が時々薄くなり、背景が透ける。再テストでも同じである。ユーザーの目は、Discord のカメラを Unity Video Capture にして新・管理画面で開始すると、AI 猫は透けずに正常に映る、である。透けの修正は保留である。OBS 経由とエフェクトは後回しである。
+
+OBS_AI_Normal のクロマキーはオフである。similarity は 508、smoothness は 80、spill は 100 である。1x1_Zoom.json は、この記録のために変えない。
+
+2026-11-19 22:23 時点で、out\obs_realtime_session_loop 直下のディレクトリは 429 個残っている。いちばん新しい sess_discord_5min_en_subj_20261119_215717 のログは、clean_previous_sessions の started だけで、removed= は無い。この削除はユーザーが停止中に行う。親は消さない。logs と、起動中の FG は消さない。最新 100 件を残す処理は足さない。
+
 > **親チャット（司令塔）がこのファイルを更新する。** 子チャットは直接編集しない。
+
+## いまの分岐（2026-11-02）
+
+親 94dc70b1 の確認は、`You talkin' to me?` が Gemini へ渡す `system_instruction` に残っている、である。`_build_system_instruction_from_prompt_dir` は、`dd1a78ad474aef02ee5fb3fac15669d4e3cd34db` から HEAD `35fdc2aeeac12ceadc45b00f29047586a8fed49c` までの差分にも、その HEAD と作業ツリーの `session_loop` の差分にも無い。`configs\prompts_en_rage\20_normal_prompt.txt` の固定文は残っている。作業ツリーでプロンプト名に触れている行は、`write_event` の import 結びの `prompt_dir_runtime_texts` だけである。耳は、you talkin' to me が4回連続で出なかった、である。プロンプトと `configs\phrase_event.txt` は、この確認のあと変えない。Keep も commit も、この語句の event が主観で確認できるまでしない。OpenAI への移植は、そのあとである。
+
+次の起動は `gemini-3.8-live` である。公式のモデルコードはこれである。`gemini-3.1-flash-live-preview` からの移行先もこれである。https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live コードの `--model` 既定は `gemini-3.1-flash-live-preview` のまま。いつもの rage 起動に `--model gemini-3.8-live` を1つ足す。`--api_version` は `v1alpha` のまま。`thinking_level`、`thinking_config`、`proactive_audio`、`enable_affective_dialog`、`set_emotion` の `BLOCKING` は足さない。番号は起動のたびに MME で取り直す。ファイルに焼かない。
+
+2026-10-13 の `sess_discord_5min_en_subj_20261013_141858` と `sess_discord_5min_en_subj_20261013_142529` は、この引数で `gemini-3.8-live` に接続し、拒否は無かった。VAD 終了から最初の音声までの中央は 1.49 秒と 1.61 秒で、3.1 の通常約 1.4 秒と変わらない。この待ちのために 3.8 は維持しなかった。今回の起動は、その待ちのためではない。主観を複数回したあと、AI 音声に `You talkin' to me?` が一度も無ければ、システム上の問題として原因を見る。logs の削除と整理は、その移行のあとである。
+
+### 自動イベントなしで起動する
+
+今のフォルダは `C:\dev\M1_LLM_To_M2_TTS_united`。ブランチは `feature/kenshiro-phrase-event`。HEAD は `35fdc2aeeac12ceadc45b00f29047586a8fed49c`。未 commit の合格分は残す。Lock の型、`write_event` の import 結び、印の時刻、辞書の2行目である。このフォルダで checkout しない。
+
+自動イベントが無いブランチは `feature/battle-wall-clock`。先端は `dd1a78ad474aef02ee5fb3fac15669d4e3cd34db`。動かすな。`phrase_event` はこの commit に無い。`configs/prompts_en_rage` はある。
+
+戻す先 `78e78819a9312908f12a7190acccf52d61837b39` も `phrase_event` は無い。`session_loop` は `dd1a78a` と違う。`78e7881` がその1ファイルの差分である。破棄するときは、この commit に戻る。ブランチの切り替え先ではない。
+
+起動引数は同じである。違うのは、読む `session_loop` の場所である。Cursor に「元のブランチで実行」とだけ言っても、開いているフォルダが united のままなら、今の作業ツリーが走る。
+
+自動イベントなしは、別の worktree で `feature/battle-wall-clock` を開く。united の HEAD も未 commit も動かさない。`dd1a78a` も動かさない。python は united の `.venv` を使う。worktree に `.venv` は無い。`--m1_repo_root`、スクリプト、`--prompt_dir`、`in` の live ファイルは、その worktree を指す。ログは united の `logs` に置いてよい。番号は、その起動で MME から取り直す。
+
+worktree は未作成である。作るのは、ユーザーが明示したときである。
+
+```text
+git worktree add C:\dev\M1_LLM_To_M2_TTS_battle_wall_clock feature/battle-wall-clock
+```
+
+OpenAI の worktree `C:\dev\M1_openai_realtime_wt` は触らない。
+
+## OpenAI 実運用の未達（2026-10-27）
+
+この節が正本である。OpenAI の顔、被せ、割り込み、モデルの経緯を、ユーザーに過去チャットの貼り直しで説明させるな。チャット全文は SSOT にしない。Pass ではない。
+
+OpenAI は Gemini のバックアップである。仕様上、音声と別の `emo_id` テキストは同じ応答で届かない。読み上げのドロップは打ち切った。OpenAI の顔は、猫の文字起こしと `configs/openai_pseudo_emo.txt` による疑似 `emo_id` にする。`2_2` は 100フレーム続け、そのあと `1_1` に戻す。1フレームは 40ms。被せで、既着 PCM も含めて止める要求は残す。
+
+2026-10-28 のチェックはライブのマイク起動ではない。`end_ms=4240`。無音は 101 チャンク。チェックの PCM はゼロである。200ms の前置きもゼロ、cover の 4040ms もゼロである。200ms 以降の `mouth_id` は 0 だけである。3000ms の 1 フレームは既存の `auto_blink` である。`emo_id` は `2_2`、expression は blink、次の 40ms は angry に戻る。angry は 99 である。このゼロ PCM を、短い発話の 100 フレーム angry にするな。耳の合格ではない。
+
+acd21319 は `_provisional_displayed_pose_base` を united の Keep `dd1a78a` の「Absolute BGV frame on screen when this turn's audio_ms is 0」へ戻した。`"2_1": "angry"` は外した。`"2_2": "angry"` は残した。
+
+2026-10-29 の送る session 指示は `emo_lines=0`、`inline_emo_tag_mode=0` である。`[emo:` の 9 行は送っていない。耳の emo_id 読み上げは、`sess_discord_5min_en_subj_20261029_144436` と `sess_discord_5min_en_subj_20261029_144814` で無い。Pass ではない。144436 の耳は、you talkin' to me で angry 顔が出なかった、である。そのログの `[transcription][pseudo_emo]` は turn 5 に `emo_id=2_2`、`hold_frames=100` がある。このログ行は顔ではない。144814 の耳は、angry は 1 回、100フレームだったかは不明、一瞬ではなかった、である。
+
+そのあとの差分は、`_expr_chunk_from_live_emo_events` がチャンク内の各フレーム時刻で `_emo_id_at_abs_ms` を引き、`_inline_emo_id_to_expression` の表情を書く、である。
+
+`sess_discord_5min_en_subj_20261029_152619` の耳は、angry 顔が表示され、ある程度継続した、である。100フレーム、4秒だったかは分からない。Pass ではない。ログの `[transcription][pseudo_emo]` は `emo_id=2_2`、`hold_frames=100` が turn 16 に 2 回、turn 17 に 1 回、turn 22 に 1 回である。このログ行は、4秒の耳ではない。送る session 指示は `emo_lines=0`、`inline_emo_tag_mode=0` である。
+
+### 役割
+
+相談は子プロンプトを書かない。親が子プロンプトを書き、子の保存差分を判定する。不合格なら、その返事で次の子プロンプトを出す。却下だけで止まるな。相談に次の子プロンプトを求めるな。
+
+### いまの仕事
+
+① 激怒の顔と ② 被せで止まること。これが先である。④ の `gpt-realtime-2.1-mini` はその後。③ の割り込み固定文は、この親の仕事に入れない。
+
+作業場所は `C:\dev\M1_openai_realtime_wt`、ブランチ `feature/openai-realtime`、HEAD は `d853f6d`。起動は wt の `session_loop`。`prompt_dir`、virtualcam、`out` は united。モデルは `gpt-realtime-2.1`。`turn_detection=null`。マイク 11 は NVIDIA Broadcast。再生 24 はスピーカー (VB-Audio Virtual Cable)。commit しない。
+
+### 作業ツリーに残っているもの
+
+- 冒頭の固定文は marin PCM を 1 回。読み上げ後の session 指示から、その命令と文面を外す。2 回目は出さない。`conversation.item.create` に全文を入れない。
+- 無言、遅い返事、イベント後は、3 秒で `response.create` を 1 回。PCM が無いとき督促を 1 回。3 回目は出さない。
+- 割り込み 7 文は marin PCM。KNN → M0 → enqueue。`response.create` で読ませない。
+- wt step1 の `mouth_ids`。`mouth_id` が無いフレームは null。0 にしない。
+- プロンプト ### 5 は `Output emo_id=2_2`、`Do NOT use emo_id=2_1`、`Use emo_id=1_1`。プロンプトファイルは 1 字も変えない。`2_1` と `2_2` の表情は angry。`1_1` の表情は happy。
+- OpenAI の `emo_id` はモデルが決めない。猫の出力文字起こしを `configs/openai_pseudo_emo.txt` で照合し、ローカルで出す。起動時に1回読む。実行中の再読込はしない。語句はスクリプトに書かない。いまの id は `2_2` だけ。`[emo:` を言わせる指示は出さない。プロンプトファイルは変えない。`sess_discord_5min_en_subj_20261027_163859` の事実は、猫が emo を読んだ、までである。読み上げを音声から落とす作業は打ち切った。届いた `2_2` は step1 の `_inline_emo_id_to_expression` が angry にする。`1_1` は happy である。
+- 発話開始の pose は画面の `bg_pos` から `audio_ms/step` を引く。戻りは整数。freeze は無い。united の Keep は `dd1a78a`。仮合格。セッション `sess_discord_5min_en_subj_20261026_212031`。顔が上下する瞬間の一瞬のずれは残る。最終合格ではない。`2afcab6` は割り込み 2 行、`last_minute_control.txt`、`event_catalog.json` だけ。wt の `_provisional_displayed_pose_base` は、united の Keep にある「Absolute BGV frame on screen when this turn's audio_ms is 0」へ戻してある。HEAD の「Slice index while fo is still unaligned」ではない。
+- mic 停止後の `mic_gate_open` は、相手の声を `activity_start` に入れ、`activity_end` で待ちを下ろし、text 無しの `response.create`。割り込みボタンではその待ちを下ろさない。その応答は鳴り終わるまで `playback_watch` が `clear_queue` しない。
+- 無音 PCM の `_idle_silent_pcm_loop` は図Aを通る。通る理由は、無音の口を閉じるためである。
+
+### 作業ツリーに無いもの。戻すな
+
+`set_emotion`、tools、`_EmoToolMsg`、`_take_set_emotion`、指示文末尾の call set_emotion once、`_record_live_emo`。`audio_ms` が負のとき pose を `bg_pos` にする変更、freeze フラグ。virtualcam が `provisional_abs` を absolute と同じ閉口候補にすること。閉口候補は absolute かつ `mouth_id` が 0 だけ。
+
+### 測った未達。指示は出ている。このセッションでは動いていない
+
+セッション `sess_discord_5min_en_subj_20261027_223304`。ログは `logs/sess_discord_5min_en_subj_20261027_223304.log`（UTF-16）。同じ欠落は `sess_discord_5min_en_subj_20261027_145549` と `sess_discord_5min_en_subj_20261027_150625` でも出ている。未修正の新規故障として診断し直すな。顔のチャットを貼り直せと言うな。
+
+① 顔。angry のセリフのとき angry 顔。`emo_id` は声に出さない。7 つの発火は `emo_id=2_2`。step1 の `_inline_emo_id_to_expression` は `2_2` を angry にする。この対応はファイルにある。このセッションの声は、ターン 19 と 20 が “You talkin' to me?”、ターン 23 が “NOBODY calls me chicken!”。ログ全体で `2_2` は 0、`2_1` は 0、`[transcription][emo_id]` は 0。`emo_id=1_1` は 108 行。既存パーサ `_extract_emo_ids_from_transcription` が読むのは文字起こしの `[emo:2_2]` だけである。### 5 の `Output emo_id=2_2` は、そのパーサの綴りではない。
+
+② 被せ。相手が猫の話に被せたら猫は止まり、その相手の PCM に返事をする。`activity_start` と commit は 20 回。届いた相手 PCM は 20 ターン、合計 `input_audio_ms=28000`、896000 バイト。相手 PCM が 0 の `response.create` は 8 ターン（1、3、17、18、22、24、25、26）。文は “Continue with one fresh challenge, roast, or the next topic.”。`barge_in` は 14 回、`response.cancel` は 10 回。`no_audio_hold` は 17 回。RMS は 0.05879 から 0.40135。いずれも `clear_queue=0`、`cancel=0`。`_commit_talkover_cut_in` は、`response.create` 済みでその応答の PCM がまだ無いとき、再生キューを消さず cancel も送らない。耳は、猫がほとんど止まらず、相手の話を聞いていない、である。ログに相手の文が無いことを理由に、この耳を否定するな。
+
+### 再発させるな
+
+- 新しい顔の経路、新しい被せの経路を作るな。`set_emotion` を戻すな。プロンプトファイルを変えるな。文字起こしへローカルで `[emo:2_2]` を足すな。子 `fd2b09e2` の `_RAGE_SPOKEN_MARKERS` は不合格である。疑似 `emo_id` は辞書ファイルだけが持つ。タグ音声の保留、切り分け、文字数の割合、`response.done` までの保留、1.2 秒、2.5 秒、先頭の声が途切れるまでの落下は戻すな。100フレームの戻りを、描かれない未来時刻だけにしない。`recv_stop` では cover を止めない。止めるのは割り込みで `pipeline_interrupt_min_seq` が変わったときだけである。ゼロ PCM の自己チェックを短い発話の描画にするな。3000ms の `auto_blink` を angry に数えるな。`auto_blink` は残す。発話開始 pose を HEAD に戻して消すな。対応表へ `2_1` を足すな。出す id は `2_2` だけである。
+- 無音を声と判定して口を開く差し替えは不採用である。口番号 3 への差し替えは、どちらの step1 にも無い。同じ mouth ID が続くのは同じ口の形である。測っていない mouth ID を述べるな。
+- 図Aを守る。初期ジッターは 300–500ms。M0 ハング約 500ms と再生開始フォールバック約 1000ms は別。`generation_complete` で `clear_queue` しない。ユーザー割り込みの clear は、今の例外のまま。
+- `--model` だけ変えても `gpt-realtime-2.1` 以外は session_loop が拒否する。ソケット URL と `session.update` は `openai_realtime_ws.py` の `MODEL`。mini は、その定数と session_loop の拒否文字列の両方を変える。①と②の前に変えるな。
+- Gemini の `LiveConnectConfig` に `thinkingConfig` も `thinkingBudget` も無い。0 にはなっていない。
+
+### ③ の測定（この親の範囲外。再説明させない）
+
+ボタンは 2 回。REBUFFERING の 1 回は 7 文の “Are you done? Because my time costs $1,000 an hour.” を marin PCM で流した。パイプラインまで `send_sec=14.590`。PLAYING の 1 回は、管理画面が `interrupt_discard` で割り込みファイルを書いていない。
 
 ## ベースライン
 
@@ -2211,6 +2347,7 @@ feature/kenshiro-phrase-event
 - §7 に discord シーンの実運用を追記した。②③は未着手
 - ③はファイル配置と差し替え手順。3本ループは session_loop に引数が無ければ Hold。実装なし。idle silent 再開は未コミット
 - EN の pose を english リポへ複製。固定順3本は撤回。複数本はランダムループ。1本指定も残す。実装は未着手
+- 2026-09-29: 複数本 BGV のランダムループは当面の実運用に使わない。将来の宿題。実運用は BGV 1本のループ。未 Pass、未 Keep、未コミット。差分は消さない。idle silent 再開の2関数と一緒に Keep しない。本線の「種1の idle silent 再開」は閉じない。できている: 1本指定は残る。複数本の歩行は組が2つ以上のときだけ動き、組が1つのとき `bg_walk` の active は false で歩行ループは起動しない。pending は組が2つ未満では置かない。決定は期限で pending。適用（`open=from_0`、pose の原点、`bg_active`、switch）は、その pose を焼くチャンクの直前。`133008` と `141902` の先頭 bake は pose 0。open は switch の後。複数本で末尾を超えたとき 0 へ戻さず最後のフレームに留まる（末尾止めは `bg_walk_epoch > 0` のときだけ）。`141902` の末尾到達は留まっている。1本の `--loop_bg` は末尾で先頭へ戻る。複数本の起動フラグは足さない。できていない（宿題。当面直さない）: 相手ターン中に体だけ進んで顔が止まること。`133008` の epoch 2（BUFFERING。shown_fg=1757、pose=866 のまま体が進み、再開は pose 867 / bg 11、delta=-856）と epoch 3（マイク送信のまま REBUFFERING。shown_fg=3136、pose=1386 のまま `display_bg_idx` が進む。enqueue 間隔約 10.7 秒）。`141902` の先頭 pose 0 と末尾で留まっていることは、この固着の修正ではない。`133008` の主観にあるリップシンクと BGV のズレ、音切れ。先行通知は採用しない。直す子は出さない
 
 ### 当面の非本線（今は実装させない）
 
@@ -5027,4 +5164,5 @@ X1+F1 commit 後。別ブランチ。スプライト 6→9＋M3英語 knn。JP �
 | 2026-09-27 | §7 に discord シーンの実運用を追記した。②③は未着手 |
 | 2026-09-27 | ③はファイル配置と差し替え手順。3本ループは session_loop に引数が無ければ Hold。実装なし。idle silent 再開は未コミット |
 | 2026-09-27 | EN の pose を english リポへ複製。固定順3本は撤回。複数本はランダムループ。1本指定も残す。実装は未着手 |
+| 2026-09-29 | 複数本 BGV のランダムループは当面の実運用に使わない。将来の宿題。実運用は 1本ループ。未 Pass、未 Keep、未コミット。差分は消さない。本線の「種1の idle silent 再開」は閉じない。できている: 組が2つ以上のときだけ歩行。適用は焼くチャンクの直前。`133008` と `141902` の先頭 bake は pose 0。open は switch の後。末尾超えは最後のフレームに留まる（`bg_walk_epoch > 0` のみ）。1本の `--loop_bg` は先頭へ戻る。できていない: 相手ターン中の顔固着（`133008` epoch 2 の delta=-856、epoch 3 の約 10.7 秒）、リップと BGV のズレ、音切れ。先行通知は採用しない。複数本の起動フラグは足さない。直す子は出さない |
 | 2026-10-15 | rage 固定割り込み文 Keep。rage 全体の品質は Pass にしない。再生開始は含まない。ログ=`sess_discord_5min_en_subj_20261014_210634`。turn 24 は activity_end cut_in から first_audio まで 1751ms（Is that the best you can do? Entertain me.）。turn 41 は 1498ms（You're gonna have to try a lot harder than that.）。turn 19 と turn 37 は同じ時計の起点が無く Fail にしない。初手・後続文と転写の表示エンコードも含む。本線は種1の idle silent 再開のまま。種1は閉じない。L8 は pass。種2 Keep は剥がさない。tag `rage-interrupt-fixedline-keep`。main FF せず |

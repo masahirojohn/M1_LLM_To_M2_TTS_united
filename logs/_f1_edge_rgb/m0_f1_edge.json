@@ -1,0 +1,32 @@
+{
+  "io": {
+    "assets_dir": "C:\\dev\\M0_session_renderer_final_1\\assets\\sprites",
+    "out_dir": "C:\\dev\\M1_LLM_To_M2_TTS_united\\logs\\_f1_edge_rgb",
+    "exp_name": "f1_edge_rgb"
+  },
+  "video": {
+    "width": 720,
+    "height": 720,
+    "fps": 25,
+    "duration_s": 0.16
+  },
+  "render": {
+    "crossfade_frames": 0,
+    "dump_fg_png": true,
+    "fg_png_dir": "C:\\dev\\M1_LLM_To_M2_TTS_united\\logs\\_f1_edge_rgb\\fg",
+    "fg_format": "png",
+    "write_mp4": false
+  },
+  "inputs": {
+    "mouth_timeline": "C:\\dev\\M0_session_renderer_final_1\\timelines\\mouth\\mouth_timeline_test1.json",
+    "pose_timeline": "C:\\dev\\M0_session_renderer_final_1\\timelines\\pose\\pose_timeline_final_with1_4.json",
+    "expression_timeline": "C:\\dev\\M0_session_renderer_final_1\\timelines\\expression\\sess_real_01.expression_timeline.json"
+  },
+  "atlas": {
+    "atlas_json": "C:\\dev\\M0_session_renderer_final_1\\assets\\atlas.min.json"
+  },
+  "transform": {
+    "enabled": true,
+    "target_h_ratio": 1.0
+  }
+}

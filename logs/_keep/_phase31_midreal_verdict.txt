@@ -1,0 +1,30 @@
+Phase31 mid-real fingerprint verdict (Before = Phase30 After)
+base: phase30-pass 4d19fb9 / N=2 / no-fast_inmemory
+code_change: NONE
+
+=== Multi Before: sess_phase11_subj_20260804_140212 ===
+REB total=23
+  idle=21 (out of scope; ref only)
+  start_real/misclass=2 (BUFFERING pl~0 after STOP; not mid-speech)
+  true mid_real (PLAYING pl>=200)=0
+  post_gen=0  (Phase30 keep)
+AB=0 BLOCK=0 CATCHUP=1
+PLAYING mid-real pending dips <120ms: 4 (T1 early + T7 start-of-real only)
+pending@enq shallow <150ms during real: 0
+T2/T6 turn_end800 pending: healthy (T2 min/p50=810/1360, T6=830/1300)
+gen_complete hold via=gen_complete: present on several turns (Phase30 keep)
+Subjective residual (parent Phase30): T2/T6 light end stutter only
+
+=== Long Before: sess_phase10_step2_subj_20260804_142929 ===
+REB total=3 idle=2 start_real=1 true mid_real=0 post_gen=0
+AB=0 BLOCK=0 CATCHUP=0
+PLAYING mid-real pending dips <120ms: 2 (speech-start only)
+mid-real m0 p50/p90/max=625/713/779 but pending p50~2900 (audio supply OK)
+self-gate mouth: 2-6s nz78% ch30; 6-10s nz100% ch42; 10s+ nz100% ch47 PASS
+Subjective (parent): OK, dropouts x2, no mouth freeze
+
+=== Layer conclusion ===
+No mid-real REB / supply-collapse lever remains inside allowed scope.
+m0_lock contention (m0_chunks=0 + high lock) exists but N↑ forbidden (Phase16/25).
+Idle/seam/post_gen/fake-zero/VCam META redesign out of scope.
+Effect of further quality impl expected thin → cutoff to ops durability.

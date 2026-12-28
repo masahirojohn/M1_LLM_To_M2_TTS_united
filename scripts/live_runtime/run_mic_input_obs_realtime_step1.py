@@ -1284,6 +1284,7 @@ def _inline_emo_id_to_expression(emo_id: str | None) -> str:
         "2_0": "surprised",
         "2_1": "angry",
         "2_2": "angry",
+        "4_2": "sad",
         "9_1": "sad",
         "9_2": "sad",
     }

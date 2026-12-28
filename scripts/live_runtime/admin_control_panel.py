@@ -345,7 +345,7 @@ def main() -> None:
 
     st.caption(
         "catalog から選んで event_runtime_live.txt へ投入。"
-        "VirtualCam 挿入。OBS 背景/BGM とは別。最大10件。"
+        "VirtualCam 挿入。OBS 背景/BGM とは別。最大32件。"
         " M3.5 の in/ に mp4 を置くだけでは出ない。"
         " M1 の in/event_catalog.json に event_id を足して再読込。"
     )
@@ -357,25 +357,32 @@ def main() -> None:
         st.rerun()
     if not catalog_items:
         st.caption("catalog 空（in/event_catalog.json を確認）")
-    else:
-        event_ids = [x["id"] for x in catalog_items]
-        event_id = st.selectbox(
-            "event_id（catalog）",
-            options=event_ids,
-            key="event_catalog_select",
-        )
-        if st.button("イベント投入", type="primary", use_container_width=True):
-            write_event(
-                event_file=event_file,
-                event_id=event_id,
-            )
-            _append_ui_log(f"event event_id={event_id}")
-            st.success(f"イベントを投入しました: {event_id}")
+    event_ids = [x["id"] for x in catalog_items]
+    slot_count = EVENT_CATALOG_MAX
+    cols_per_row = 4
+    for row_start in range(0, slot_count, cols_per_row):
+        cols = st.columns(cols_per_row)
+        for col_idx in range(cols_per_row):
+            slot_idx = row_start + col_idx
+            with cols[col_idx]:
+                if slot_idx < len(event_ids):
+                    event_id = event_ids[slot_idx]
+                    if st.button(
+                        event_id,
+                        key=f"event_catalog_btn_{event_id}",
+                        use_container_width=True,
+                    ):
+                        write_event(
+                            event_file=event_file,
+                            event_id=event_id,
+                        )
+                        _append_ui_log(f"event event_id={event_id}")
+                        st.success(f"イベントを投入しました: {event_id}")
 
     with st.expander("catalog に動画を足す", expanded=False):
         st.markdown(
             "1. mp4（必要なら pose json）を `C:\\dev\\M3.5_final\\in\\` に置く  \n"
-            "2. **このリポ** `in/event_catalog.json` に event_id を追加（最大10。"
+            "2. **このリポ** `in/event_catalog.json` に event_id を追加（最大32。"
             " 空枠は作らない）  \n"
             "3. `bg_video` は `in/ファイル名.mp4`（M3.5 側の相対パス）  \n"
             "4. 上の **catalog 再読込**（または管理画面を再実行）  \n"

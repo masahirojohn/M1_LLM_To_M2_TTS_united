@@ -150,6 +150,16 @@ player.played_samples
 - supply_gap / fallback を許容仕様として扱うこと
 - ジッターバッファーと M0 ハング救済タイムアウトの混同
 
+## 8. セッション冒頭の固定文
+
+先に猫が話す処理は、相手の発話待ちではない。`--idle_utterance_s` のあと、ターン 1 で相手がまだ話していなければ、`activity_start`、無音 PCM、`activity_end`、クライアント文を送る。
+
+`prompts_en_rage` 以外は、`00_base_system.txt` の `say EXACTLY:` の直後にある、まっすぐな `"` で囲んだ引用を、開始の 1 回だけクライアント文にする。実装は `scripts/live_runtime/prompt_dir_runtime_texts.py` の `resolve_idle_client_text` である。新しいプロンプトフォルダごとにコードを足さない。引用の差し替えは、そのファイルの引用だけで足りる。曲がった引用符は読まない。
+
+`prompts_en_rage` の固定文は `20_normal_prompt.txt` の `### 3. EXACT SESSION OPENING` にある。開始のクライアント文には載せない。
+
+引用をクライアント文として送っているあいだ、「最初のクライアント文には答えるな」をそのプロンプトに足さない。詳細は `docs/PROGRESS.md` の「セッション冒頭の固定文（2026-12-08）」。
+
 ## 関連ドキュメント
 
 - `docs/ARCHITECTURE.md` — パイプライン構造・ファイル役割・データフロー

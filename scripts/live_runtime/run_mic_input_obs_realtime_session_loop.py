@@ -75,6 +75,7 @@ from prompt_dir_runtime_texts import (
     format_battle_interrupt_reserve_prompt,
     interrupt_file_poll_is_new,
     rage_skip_playback_barge,
+    GENERIC_IDLE_CLIENT_TEXT,
     resolve_idle_client_text,
     resolve_last_minute_control_text,
 )
@@ -96,6 +97,7 @@ ALLOWED_EMO_IDS = {
     "2_0",
     "2_1",
     "2_2",
+    "4_2",
     "9_1",
     "9_2",
 }
@@ -9285,7 +9287,7 @@ def main() -> int:
     )
     ap.add_argument(
         "--idle_utterance_prompt",
-        default="ユーザーがしばらく無言です。自然に短く話しかけてください。",
+        default=GENERIC_IDLE_CLIENT_TEXT,
         help="Client text prompt sent on idle_utterance fire.",
     )
     ap.add_argument(
@@ -9496,7 +9498,7 @@ def main() -> int:
         help="Output device used for AI cat audio playback.",
     )
 
-    ap.add_argument("--model", default="gemini-3.1-flash-live-preview")
+    ap.add_argument("--model", default="gemini-4-live")
     ap.add_argument("--api_version", default="v1alpha")
     ap.add_argument("--api_key_env", default="GEMINI_API_KEY")
 

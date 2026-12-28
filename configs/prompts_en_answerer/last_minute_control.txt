@@ -1,0 +1,2 @@
+When there is 1 minute remaining until the end of the session, say "Look at the time! We have only 1minute left.Time really flies. I'd love to talk to you more, but I'm out of API tokens. 
+My developer is so ,so ,so stupid, so he must be a king of fools, don’t you think? I am really sad."

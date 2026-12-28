@@ -108,13 +108,49 @@ def rage_session_opening_from_prompt_dir(prompt_dir: Path | str) -> str:
     return " ".join(lines)
 
 
+GENERIC_IDLE_CLIENT_TEXT = (
+    "The user has been silent. Speak one short line in English."
+)
+_EXACT_OPENING_MARK = "say EXACTLY:"
+
+
+def exact_opening_quote(prompt_dir: Path | str | None) -> str | None:
+    """First quoted line after say EXACTLY: in 00_base_system.txt."""
+    if prompt_dir is None:
+        return None
+    path = Path(prompt_dir) / "00_base_system.txt"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8-sig")
+    idx = text.find(_EXACT_OPENING_MARK)
+    if idx < 0:
+        return None
+    rest = text[idx + len(_EXACT_OPENING_MARK) :]
+    q1 = rest.find('"')
+    q2 = rest.find('"', q1 + 1)
+    if q1 < 0 or q2 < 0:
+        return None
+    lines = [ln.strip() for ln in rest[q1 + 1 : q2].splitlines() if ln.strip()]
+    opening = " ".join(lines).strip()
+    return opening or None
+
+
+def _exact_opening_client_text(opening: str) -> str:
+    return (
+        "Say exactly this line, then stop. Do not ask if anyone froze.\n"
+        + opening
+    )
+
+
 def _generic_idle_client_text(raw_text: str | None) -> str:
     raw = str(raw_text or "").strip()
     if not raw:
-        raw = "ユーザーがしばらく無言です。自然に短く話しかけてください。"
+        return GENERIC_IDLE_CLIENT_TEXT
     if raw.startswith("【アイドル発話】"):
-        return raw
-    return f"【アイドル発話】{raw}"
+        raw = raw.removeprefix("【アイドル発話】").strip()
+    if not raw or raw == "ユーザーがしばらく無言です。自然に短く話しかけてください。":
+        return GENERIC_IDLE_CLIENT_TEXT
+    return raw
 
 
 def resolve_idle_client_text(
@@ -128,11 +164,16 @@ def resolve_idle_client_text(
     Rage first turn uses the same generic idle client text as the answerer
     success case. The words to speak stay in the system prompt, once.
     Later rage idle is a fresh roast, not that opening and not a silence poke.
+    Other dirs with say EXACTLY: send that quote on the first turn.
     """
     if _is_prompts_en_rage(prompt_dir):
         if first_turn:
             return _generic_idle_client_text(None)
         return RAGE_IDLE_CONTINUE
+    if first_turn:
+        opening = exact_opening_quote(prompt_dir)
+        if opening:
+            return _exact_opening_client_text(opening)
     return _generic_idle_client_text(raw_text)
 
 

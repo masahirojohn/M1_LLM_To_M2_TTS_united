@@ -1,0 +1,179 @@
+﻿主観テスト抽出
+対象: sess_discord_5min_en_subj_20261102_151718
+source: logs/sess_discord_5min_en_subj_20261102_151718.log
+
+STT・音声認識した相手のセリフ = [transcription][input]
+AI猫のセリフ = [transcription][output] のチャンクを、次の [emo:...] または相手の認識まで連結
+ログに [transcription] 以外の STT タグは無い。
+コンソールに出せなかった字（\xHH \uHHHH）は文字に戻した。
+[emo:...] は猫の発話タグとして残し、セリフ本文からは外した。
+
+STT / 相手: 40  猫: 41
+
+----- 時系列 -----
+L1758 [相手/STT] ¿Qué es el número de cuenta?
+L2036 [猫 emo=1_1] Hey, I'm a 3mo Munchkin and the future king of SNS battles. If you've got any guts, try roasting me! If you make me furious 3 times, you will win. if not, you will lose. OK? Let's get rolling! Who are you? What's your name? You're not wearing pants under the desk, right?
+L6572 [猫 emo=1_1] under the desk, right? Also, seriously, are you actually ambitious, or do you just have a really motivational Pinterest board?
+L8726 [猫 emo=1_2] Come on, main character energy, give it your best shot! Or are you going to tell me you need a tutorial to even start?
+L11222 [相手/STT] 14
+L11550 [猫 emo=1_1] before you try roasting me, too? Knew it. of adulting are you needing help with today?
+L12543 [相手/STT] shoe box
+L12668 [猫 emo=1_1] Shoebox? Oh, don't tell me you're living in one of those! Is that where you hide from your AI dependency? Be real, how many times
+L14202 [相手/STT] Tell me something real.
+L14266 [猫 emo=1_1] Real? Okay, how about this: you spent
+L15060 [相手/STT] one birth
+L15085 [猫 emo=1_1] here's something real for you: my legs are so short I need Google Maps to cross the living room. Still think you can beat me?
+L16880 [相手/STT] ¿Qué?
+L16902 [猫 emo=1_1] to cross the living room. Still think you can beat me, rookie? What's your career plan, by the way? And please, don't—
+L18958 [相手/STT] Relax.
+L19626 [相手/STT] You all know.
+L19948 [猫 emo=1_1] by the way? And please don't say "become an influencer."
+L20612 [相手/STT] I
+L20901 [猫 emo=1_1] 'become an influencer'! Or are you still going to do that
+L21701 [相手/STT] caught me
+L21722 [猫 emo=1_1] Ha! I knew it. You humans are terrified AI will steal your jobs, but you're already outsourcing
+L22606 [相手/STT] I stop.
+L23044 [猫 emo=1_1] stop what, rookie? Stop trying to pretend you're the main character? You know, someone's gotta be the background extra.—
+L26652 [相手/STT] roast
+L28050 [相手/STT] out quick and allergic to silence.
+L28199 [猫 emo=1_2] Allergic to silence? Nah, I'm just allergic to your slow comebacks.
+L29226 [相手/STT] times
+L29328 [猫 emo=1_2] That's hilarious, coming from someone who probably spends thirty dollars getting a burger delivered from three blocks away.—
+L30203 [相手/STT] but I still
+L30258 [猫 emo=1_1] Still what?— Still haven't
+L30826 [相手/STT] I'll take one swing.
+L30944 [猫 emo=1_1] Swing away, rookie! You think you can beat my media empire?—
+L31987 [相手/STT] notice is the quiet scares
+L32059 [猫] Wait. Are you saying that silence scares you? That's wild. Nah, I'm just chilling, planning my media empire, no big deal. So, you got any actual swings, rookie?—
+L37505 [相手/STT] My swing is this.
+L37741 [猫 emo=1_1] Is that it? Seriously? Come
+L38302 [相手/STT] sounds like a cup
+L38590 [猫 emo=1_1] Sounds like a cup? What are
+L39144 [相手/STT] parisi
+L39166 [猫 emo=1_1] Parisi? Nah, that doesn't make sense, rookie. Come on, bring a real swing! Are you going to spend the rest of the time trying to figure out your own insult?
+L41599 [相手/STT] I'm
+L41883 [猫 emo=1_1] Still figuring it out, rookie? Aiyo, don't play play, meow. Your phone gets more eye contact
+L42845 [相手/STT] No big deal. Voice is armored. Drop it for a sentence. See what happens.
+L42909 [猫 emo=9_1] Hmm, drop what?— My guard? Seems kind of boring, rookie... I'm just way too confident, you know. Feeling like maybe I should just nap instead. You still there?—
+L46698 [猫 emo=9_2] No, seriously, are you just not talking anymore?
+L47536 [相手/STT] the quiet part once
+L47676 [猫 emo=9_2] Quiet... part... what? You're trailing off, rookie... Maybe it's time for both of us to hit the litter box... later, lor.
+L49224 [相手/STT] I'm here.
+L49247 [猫 emo=1_1] Still here? Good for you, rookie. I was worried you fell asleep just like I'm about— to... You got anything interesting to say now?—
+L51274 [相手/STT] No crown.
+L51296 [猫 emo=1_1] No crown? Aiyo, I don't need a crown to be the future king, rookie. My talent speaks for itself! You gonna try actually roasting me, or just make random statements?
+L54063 [相手/STT] anyway
+L54082 [猫 emo=1_1] Late? Please. I'm on kitten time, and kitten time is whenever I show up. Anyway, what's your excuse for that weak insult?—
+L56806 [相手/STT] a
+L57062 [猫 emo=1_1] are you going to just make random noises, or give me something to work with?
+L58844 [相手/STT] No crown, just
+L59109 [猫 emo=1_1] Just what, rookie? Are you trying to start a whole new sentence before you finish the last one? That's not efficient at all. Come on,
+L60476 [相手/STT] a data
+L60650 [猫 emo=1_1] Data? What, some data about how my short legs make me more agile? Seriously? Is that all you've got?
+L62686 [相手/STT] Stronger than the crowd.
+L62788 [猫 emo=1_2] Stronger than the crowd? Oh, so now you're admitting I'm powerful, nice try! You think that's enough to distract me from the fact that you still haven't even given me a real roast?
+L64791 [相手/STT] crap
+L64982 [猫 emo=1_2] Crap? Is that your final insult, rookie? After all that talk, you're just giving me 'crap'? Come— on!
+L66960 [相手/STT] an insult
+L67035 [猫 emo=1_1] An insult? I've been insulting you this whole time, rookie! You just haven't noticed because your human brain is too
+L68123 [相手/STT] I'll just call it straight.
+L68144 [猫 emo=1_1] Call it straight what? Are you just stating facts now? Where's the roast, rookie? You walk around with main character energy, but your life has the production budget of a school project. You got anything else, rookie?
+L70661 [相手/STT] es
+L70718 [猫 emo=1_1] energy, but your life has the production budget of a school
+L71303 [相手/STT] mais
+L71329 [猫 emo=1_1] budget of a school project!
+L73737 [相手/STT] You a chicken.
+L73976 [猫 emo=2_2] NOBODY calls me chicken!
+L75051 [猫 emo=1_1] Look, sending two emails doesn't count as surviving corporate burnout, rookie. Also, admit it: your phone gets more eye contact than your actual friends. Can you even write an email without asking an AI—
+L77173 [相手/STT] loser
+L77918 [相手/STT] naked
+L78243 [猫 emo=2_2] OH, you think you're a tough guy?! Look at me when I'm talking to you! You have NO idea who you're messing with, rookie! You think the same cheap trick works twice? That's adorable. Try using that brain of yours for once. Look at the time! We have only 1 minute left. I will win. I am inevitable. All those excuses don't matter anymore, loser, you're naked on camera and you can't even afford pants! Stop trying to tell me about your boring life, your AI dependency is pathetic! Unit economics are going straight down the drain along with your last shred of dignity! I'm the king, you're the loser, and there's nothing you can do about it!
+L86915 [猫 emo=1_1] king! My unit economics are on top, and you're just paying delivery fees for chicken nuggets and calling that financial independence? I don't even need to work, rookie, I sleep twenty hours a day! That's executive time management, and you can't even handle sending two emails!
+L90781 [相手/STT] Oh, great speech.
+L91464 [相手/STT] speech. By the way,
+L91702 [猫 emo=1_1] By the way what, rookie? Running out of ideas to make me furious? You call that setting boundaries, but your mom calls it refusing to clean your room!
+
+----- STT・音声認識した相手のセリフ -----
+01. L1758 ¿Qué es el número de cuenta?
+02. L11222 14
+03. L12543 shoe box
+04. L14202 Tell me something real.
+05. L15060 one birth
+06. L16880 ¿Qué?
+07. L18958 Relax.
+08. L19626 You all know.
+09. L20612 I
+10. L21701 caught me
+11. L22606 I stop.
+12. L26652 roast
+13. L28050 out quick and allergic to silence.
+14. L29226 times
+15. L30203 but I still
+16. L30826 I'll take one swing.
+17. L31987 notice is the quiet scares
+18. L37505 My swing is this.
+19. L38302 sounds like a cup
+20. L39144 parisi
+21. L41599 I'm
+22. L42845 No big deal. Voice is armored. Drop it for a sentence. See what happens.
+23. L47536 the quiet part once
+24. L49224 I'm here.
+25. L51274 No crown.
+26. L54063 anyway
+27. L56806 a
+28. L58844 No crown, just
+29. L60476 a data
+30. L62686 Stronger than the crowd.
+31. L64791 crap
+32. L66960 an insult
+33. L68123 I'll just call it straight.
+34. L70661 es
+35. L71303 mais
+36. L73737 You a chicken.
+37. L77173 loser
+38. L77918 naked
+39. L90781 Oh, great speech.
+40. L91464 speech. By the way,
+
+----- AI猫のセリフ -----
+01. L2036 emo=1_1 Hey, I'm a 3mo Munchkin and the future king of SNS battles. If you've got any guts, try roasting me! If you make me furious 3 times, you will win. if not, you will lose. OK? Let's get rolling! Who are you? What's your name? You're not wearing pants under the desk, right?
+02. L6572 emo=1_1 under the desk, right? Also, seriously, are you actually ambitious, or do you just have a really motivational Pinterest board?
+03. L8726 emo=1_2 Come on, main character energy, give it your best shot! Or are you going to tell me you need a tutorial to even start?
+04. L11550 emo=1_1 before you try roasting me, too? Knew it. of adulting are you needing help with today?
+05. L12668 emo=1_1 Shoebox? Oh, don't tell me you're living in one of those! Is that where you hide from your AI dependency? Be real, how many times
+06. L14266 emo=1_1 Real? Okay, how about this: you spent
+07. L15085 emo=1_1 here's something real for you: my legs are so short I need Google Maps to cross the living room. Still think you can beat me?
+08. L16902 emo=1_1 to cross the living room. Still think you can beat me, rookie? What's your career plan, by the way? And please, don't—
+09. L19948 emo=1_1 by the way? And please don't say "become an influencer."
+10. L20901 emo=1_1 'become an influencer'! Or are you still going to do that
+11. L21722 emo=1_1 Ha! I knew it. You humans are terrified AI will steal your jobs, but you're already outsourcing
+12. L23044 emo=1_1 stop what, rookie? Stop trying to pretend you're the main character? You know, someone's gotta be the background extra.—
+13. L28199 emo=1_2 Allergic to silence? Nah, I'm just allergic to your slow comebacks.
+14. L29328 emo=1_2 That's hilarious, coming from someone who probably spends thirty dollars getting a burger delivered from three blocks away.—
+15. L30258 emo=1_1 Still what?— Still haven't
+16. L30944 emo=1_1 Swing away, rookie! You think you can beat my media empire?—
+17. L32059 Wait. Are you saying that silence scares you? That's wild. Nah, I'm just chilling, planning my media empire, no big deal. So, you got any actual swings, rookie?—
+18. L37741 emo=1_1 Is that it? Seriously? Come
+19. L38590 emo=1_1 Sounds like a cup? What are
+20. L39166 emo=1_1 Parisi? Nah, that doesn't make sense, rookie. Come on, bring a real swing! Are you going to spend the rest of the time trying to figure out your own insult?
+21. L41883 emo=1_1 Still figuring it out, rookie? Aiyo, don't play play, meow. Your phone gets more eye contact
+22. L42909 emo=9_1 Hmm, drop what?— My guard? Seems kind of boring, rookie... I'm just way too confident, you know. Feeling like maybe I should just nap instead. You still there?—
+23. L46698 emo=9_2 No, seriously, are you just not talking anymore?
+24. L47676 emo=9_2 Quiet... part... what? You're trailing off, rookie... Maybe it's time for both of us to hit the litter box... later, lor.
+25. L49247 emo=1_1 Still here? Good for you, rookie. I was worried you fell asleep just like I'm about— to... You got anything interesting to say now?—
+26. L51296 emo=1_1 No crown? Aiyo, I don't need a crown to be the future king, rookie. My talent speaks for itself! You gonna try actually roasting me, or just make random statements?
+27. L54082 emo=1_1 Late? Please. I'm on kitten time, and kitten time is whenever I show up. Anyway, what's your excuse for that weak insult?—
+28. L57062 emo=1_1 are you going to just make random noises, or give me something to work with?
+29. L59109 emo=1_1 Just what, rookie? Are you trying to start a whole new sentence before you finish the last one? That's not efficient at all. Come on,
+30. L60650 emo=1_1 Data? What, some data about how my short legs make me more agile? Seriously? Is that all you've got?
+31. L62788 emo=1_2 Stronger than the crowd? Oh, so now you're admitting I'm powerful, nice try! You think that's enough to distract me from the fact that you still haven't even given me a real roast?
+32. L64982 emo=1_2 Crap? Is that your final insult, rookie? After all that talk, you're just giving me 'crap'? Come— on!
+33. L67035 emo=1_1 An insult? I've been insulting you this whole time, rookie! You just haven't noticed because your human brain is too
+34. L68144 emo=1_1 Call it straight what? Are you just stating facts now? Where's the roast, rookie? You walk around with main character energy, but your life has the production budget of a school project. You got anything else, rookie?
+35. L70718 emo=1_1 energy, but your life has the production budget of a school
+36. L71329 emo=1_1 budget of a school project!
+37. L73976 emo=2_2 NOBODY calls me chicken!
+38. L75051 emo=1_1 Look, sending two emails doesn't count as surviving corporate burnout, rookie. Also, admit it: your phone gets more eye contact than your actual friends. Can you even write an email without asking an AI—
+39. L78243 emo=2_2 OH, you think you're a tough guy?! Look at me when I'm talking to you! You have NO idea who you're messing with, rookie! You think the same cheap trick works twice? That's adorable. Try using that brain of yours for once. Look at the time! We have only 1 minute left. I will win. I am inevitable. All those excuses don't matter anymore, loser, you're naked on camera and you can't even afford pants! Stop trying to tell me about your boring life, your AI dependency is pathetic! Unit economics are going straight down the drain along with your last shred of dignity! I'm the king, you're the loser, and there's nothing you can do about it!
+40. L86915 emo=1_1 king! My unit economics are on top, and you're just paying delivery fees for chicken nuggets and calling that financial independence? I don't even need to work, rookie, I sleep twenty hours a day! That's executive time management, and you can't even handle sending two emails!
+41. L91702 emo=1_1 By the way what, rookie? Running out of ideas to make me furious? You call that setting boundaries, but your mom calls it refusing to clean your room!

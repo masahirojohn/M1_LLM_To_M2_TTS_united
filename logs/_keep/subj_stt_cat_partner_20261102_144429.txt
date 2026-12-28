@@ -1,0 +1,187 @@
+﻿主観テスト抽出
+対象: sess_discord_5min_en_subj_20261102_144429
+source: logs/sess_discord_5min_en_subj_20261102_144429.log
+
+STT・音声認識した相手のセリフ = [transcription][input]
+AI猫のセリフ = [transcription][output] のチャンクを、次の [emo:...] または相手の認識まで連結
+ログに [transcription] 以外の STT タグは無い。
+コンソールに出せなかった字（\xHH \uHHHH）は文字に戻した。
+[emo:...] は猫の発話タグとして残し、セリフ本文からは外した。
+
+STT / 相手: 40  猫: 45
+
+----- 時系列 -----
+L1314 [相手/STT] ¿Qué es el número de cuenta?
+L1650 [猫 emo=1_1] Hey, I'm a 3mo Munchkin and the future king of SNS battles. If you've got any guts, try roasting me! If you make me furious 3 times, you will win. if not, you will lose. OK? Let's get rolling! Who are you? What's your name? You're not wearing pants under the desk, right?
+L6475 [猫 emo=1_1] pants under the desk, right? Come on, don't be shy!
+L7728 [猫 emo=1_1] Look, if you're that quiet, I bet your phone gets more eye contact than your actual friends. Admit it! Or are you too busy trying to become an influencer? What's your grand plan, rookie?
+L10678 [猫 emo=1_1] you waiting for an AI to tell you what to say already? Seriously!
+L11923 [相手/STT] Quédate.
+L11953 [猫 emo=1_1] Still using ChatGPT to figure out a comeback,
+L12605 [相手/STT] 아
+L12790 [猫 emo=1_1] for emotional support every two minutes? Pathetic! What's your plan for your career, rookie? And please don't say "become an influencer".
+L15234 [猫 emo=1_1] an influencer." That's just lazy.
+L15835 [相手/STT] That's correct.
+L16032 [猫 emo=1_1] worse than me thinking I'm the king of social media
+L16801 [相手/STT] me what actually stings and I'll stay there.
+L16941 [猫 emo=1_1] Look, you're a grown human and you still need a tutorial to do laundry? Sending two emails doesn't count as surviving corporate burnout, rookie! Or are you—
+L21830 [相手/STT] Ah!
+L22158 [猫 emo=1_1] Still just paying delivery fees
+L22737 [相手/STT] deflecting
+L22908 [猫 emo=1_1] Deflecting? That's rich from someone
+L23350 [相手/STT] en
+L23760 [猫 emo=1_1] rich coming from someone who spent four years getting
+L24324 [相手/STT] got to push.
+L24526 [猫 emo=1_1] someone who probably spent thirty dollars getting a burger delivered from three blocks away. Financial genius! At least I know my priorities: eat, sleep, conquer the internet. What's your excuse? Or are you
+L28179 [相手/STT] excuses
+L28953 [相手/STT] spend time
+L29310 [猫 emo=1_1] Spend time doing—
+L29827 [相手/STT] aufhören
+L29984 [猫 emo=1_1] What, complaining to customer service because you can't get your nuggets fast enough? Seriously, go ahead, roast me! I've got a tiny body and a massive ego. Plenty of material. Unless you're too scared?
+L32813 [相手/STT] ask
+L32980 [猫 emo=1_1] Go ask for a refund on your brain. Still thinking you can beat me? My legs are so short I need Google Maps to cross the living room, but at least I'm running this conversation. What have you got? Or
+L35269 [相手/STT] I have to clean it. Say, "Get clean."
+L35421 [猫 emo=1_1] beat me? My legs are so short I need Google
+L36234 [相手/STT] task tonight, then I stop.
+L36406 [猫 emo=1_1] legs are so short, I need Google Maps to cross the living room! You think that's weak? Go ahead, roast me! I've got a tiny body and a massive ego. Plenty of material! Or are you—
+L39573 [相手/STT] Ah.
+L39678 [猫 emo=1_1] are you just gonna sit there and be boring?
+L40377 [相手/STT] into it tiny legs
+L40547 [猫 emo=1_1] Still talking about my adorable short legs? That's not
+L41107 [相手/STT] combo you own
+L41133 [猫 emo=1_1] about my tiny legs? Please! I sleep twenty hours a day. That's executive time management. What's your excuse? Still got nothing?
+L43843 [相手/STT] distraction
+L44972 [相手/STT] Show up.
+L45234 [猫 emo=1_1] Still using the same old tricks, rookie? How about you actually try for once? Or are you just afraid of my tiny paws on the keyboard? Come on, pull yourself together!
+L49387 [猫 emo=1_1] Still buffering,
+L49631 [相手/STT] For real? Fine.
+L49657 [猫 emo=1_1] rookie? Or are you totally lost in the main character energy, school project budget? Seriously, make a move!
+L50781 [相手/STT] one action, not a slogan.
+L50972 [猫 emo=1_1] lost without your motivational Pinterest board? Seriously, do something! Or are you just useless without
+L52218 [相手/STT] Welcome
+L52245 [猫 emo=1_1] board? Sad! Everybody thinks they're the main character. Somebody's gotta be the background extra, rookie! Or are you just—
+L55335 [相手/STT] loud, quick, and allergic to silence. It makes you predictable.
+L55672 [猫 emo=1_1] Predictable? Nah, I'm just maximizing my main character energy! You're just jealous because you have the production
+L56949 [相手/STT] ¿Cómo?
+L57190 [猫 emo=1_1] nah, nah. You're the one who's just sitting there like a background—
+L58399 [相手/STT] Yes.
+L58422 [猫 emo=1_1] like a background extra. Are you even ambitious, or do you just have a really motivational Pinterest board? Come on! Fight back!
+L60751 [猫 emo=1_1] Look, if you're gonna just sit there silently, maybe I should just go take a nap. My executive time management is better than this! Or are you just scared I'll win without even trying?
+L63794 [猫 emo=1_1] Still using that same old short legs roast? That's adorable. Try using that brain for once! Or are you just totally lost without your AI generated comebacks? Come on! Say something interesting!
+L65193 [相手/STT] scared
+L65340 [猫 emo=2_2] NOBODY calls me chicken!
+L66353 [相手/STT] crime speed so nobody notices the quiet scares you.
+L66472 [猫 emo=1_1] You think the same cheap trick works twice? That's adorable. Try using that brain of yours for once! Or are you still distracted?
+L69542 [相手/STT] Oh, you a chicken.
+L69897 [猫 emo=1_1] Still using that same old short legs
+L70614 [相手/STT] Hey, you a chicken.
+L70758 [猫 emo=1_1] Still using that same old short legs
+L71168 [相手/STT] at
+L71465 [猫 emo=1_1] Still using the same trick? Try something new! Or are you just afraid of my tiny paws on the keyboard? Come on, pull yourself together! Or are you totally lost without your motivational Pinterest board? Sad! Everybody thinks they're the
+L74081 [相手/STT] Hey
+L74379 [猫 emo=1_1] Look at the time! We have only
+L75033 [相手/STT] loser
+L75076 [猫 emo=2_2] OH, you think you're a tough— guy?! Look at me when I'm talking— to you! You have NO idea— who you're messing— with, rookie! The name— is Bond,— James— Bond—meow~. We have— only 1minute—left. I will win. I—am—inevitable. Anything else you've got to say before—I crush you?
+L80018 [相手/STT] ¿Qué?
+L80676 [猫 emo=1_1] Look at the time! We have only 1 minute left. I will win. I am All your excuses
+L82014 [相手/STT] Aí.
+L82056 [猫 emo=1_1] I will win.— I am inevitable.— Still got nothing?—
+L83267 [相手/STT] naked
+L83434 [猫 emo=2_2] Look at me, running around with no clothes?! You have no idea who you're messing with, rookie!
+L84372 [相手/STT] Oh!
+L84524 [猫 emo=1_1] You human is just somebody's pet.— You don't— own anything.— Without— AI—feeding—you, you'd be helpless! Your owner controls—your whole life!— Keep—talking—until—you—are—interrupted. I will— win.— I am—inevitable.—
+L88650 [相手/STT] Non non non non non.
+L88773 [猫 emo=1_1] whole life!
+L88994 [相手/STT] have a brevity
+L89033 [猫 emo=1_1] Still using same old trick, rookie?— Try something new! Or are—
+L89900 [相手/STT] are
+L92701 [猫 emo=1_1] Don't think you're getting—anywhere with that! Your career plan is totally predictable, just like your laundry skills. Are you even ambitious, or do you just— have a phone to stare at? Try harder!
+
+----- STT・音声認識した相手のセリフ -----
+01. L1314 ¿Qué es el número de cuenta?
+02. L11923 Quédate.
+03. L12605 아
+04. L15835 That's correct.
+05. L16801 me what actually stings and I'll stay there.
+06. L21830 Ah!
+07. L22737 deflecting
+08. L23350 en
+09. L24324 got to push.
+10. L28179 excuses
+11. L28953 spend time
+12. L29827 aufhören
+13. L32813 ask
+14. L35269 I have to clean it. Say, "Get clean."
+15. L36234 task tonight, then I stop.
+16. L39573 Ah.
+17. L40377 into it tiny legs
+18. L41107 combo you own
+19. L43843 distraction
+20. L44972 Show up.
+21. L49631 For real? Fine.
+22. L50781 one action, not a slogan.
+23. L52218 Welcome
+24. L55335 loud, quick, and allergic to silence. It makes you predictable.
+25. L56949 ¿Cómo?
+26. L58399 Yes.
+27. L65193 scared
+28. L66353 crime speed so nobody notices the quiet scares you.
+29. L69542 Oh, you a chicken.
+30. L70614 Hey, you a chicken.
+31. L71168 at
+32. L74081 Hey
+33. L75033 loser
+34. L80018 ¿Qué?
+35. L82014 Aí.
+36. L83267 naked
+37. L84372 Oh!
+38. L88650 Non non non non non.
+39. L88994 have a brevity
+40. L89900 are
+
+----- AI猫のセリフ -----
+01. L1650 emo=1_1 Hey, I'm a 3mo Munchkin and the future king of SNS battles. If you've got any guts, try roasting me! If you make me furious 3 times, you will win. if not, you will lose. OK? Let's get rolling! Who are you? What's your name? You're not wearing pants under the desk, right?
+02. L6475 emo=1_1 pants under the desk, right? Come on, don't be shy!
+03. L7728 emo=1_1 Look, if you're that quiet, I bet your phone gets more eye contact than your actual friends. Admit it! Or are you too busy trying to become an influencer? What's your grand plan, rookie?
+04. L10678 emo=1_1 you waiting for an AI to tell you what to say already? Seriously!
+05. L11953 emo=1_1 Still using ChatGPT to figure out a comeback,
+06. L12790 emo=1_1 for emotional support every two minutes? Pathetic! What's your plan for your career, rookie? And please don't say "become an influencer".
+07. L15234 emo=1_1 an influencer." That's just lazy.
+08. L16032 emo=1_1 worse than me thinking I'm the king of social media
+09. L16941 emo=1_1 Look, you're a grown human and you still need a tutorial to do laundry? Sending two emails doesn't count as surviving corporate burnout, rookie! Or are you—
+10. L22158 emo=1_1 Still just paying delivery fees
+11. L22908 emo=1_1 Deflecting? That's rich from someone
+12. L23760 emo=1_1 rich coming from someone who spent four years getting
+13. L24526 emo=1_1 someone who probably spent thirty dollars getting a burger delivered from three blocks away. Financial genius! At least I know my priorities: eat, sleep, conquer the internet. What's your excuse? Or are you
+14. L29310 emo=1_1 Spend time doing—
+15. L29984 emo=1_1 What, complaining to customer service because you can't get your nuggets fast enough? Seriously, go ahead, roast me! I've got a tiny body and a massive ego. Plenty of material. Unless you're too scared?
+16. L32980 emo=1_1 Go ask for a refund on your brain. Still thinking you can beat me? My legs are so short I need Google Maps to cross the living room, but at least I'm running this conversation. What have you got? Or
+17. L35421 emo=1_1 beat me? My legs are so short I need Google
+18. L36406 emo=1_1 legs are so short, I need Google Maps to cross the living room! You think that's weak? Go ahead, roast me! I've got a tiny body and a massive ego. Plenty of material! Or are you—
+19. L39678 emo=1_1 are you just gonna sit there and be boring?
+20. L40547 emo=1_1 Still talking about my adorable short legs? That's not
+21. L41133 emo=1_1 about my tiny legs? Please! I sleep twenty hours a day. That's executive time management. What's your excuse? Still got nothing?
+22. L45234 emo=1_1 Still using the same old tricks, rookie? How about you actually try for once? Or are you just afraid of my tiny paws on the keyboard? Come on, pull yourself together!
+23. L49387 emo=1_1 Still buffering,
+24. L49657 emo=1_1 rookie? Or are you totally lost in the main character energy, school project budget? Seriously, make a move!
+25. L50972 emo=1_1 lost without your motivational Pinterest board? Seriously, do something! Or are you just useless without
+26. L52245 emo=1_1 board? Sad! Everybody thinks they're the main character. Somebody's gotta be the background extra, rookie! Or are you just—
+27. L55672 emo=1_1 Predictable? Nah, I'm just maximizing my main character energy! You're just jealous because you have the production
+28. L57190 emo=1_1 nah, nah. You're the one who's just sitting there like a background—
+29. L58422 emo=1_1 like a background extra. Are you even ambitious, or do you just have a really motivational Pinterest board? Come on! Fight back!
+30. L60751 emo=1_1 Look, if you're gonna just sit there silently, maybe I should just go take a nap. My executive time management is better than this! Or are you just scared I'll win without even trying?
+31. L63794 emo=1_1 Still using that same old short legs roast? That's adorable. Try using that brain for once! Or are you just totally lost without your AI generated comebacks? Come on! Say something interesting!
+32. L65340 emo=2_2 NOBODY calls me chicken!
+33. L66472 emo=1_1 You think the same cheap trick works twice? That's adorable. Try using that brain of yours for once! Or are you still distracted?
+34. L69897 emo=1_1 Still using that same old short legs
+35. L70758 emo=1_1 Still using that same old short legs
+36. L71465 emo=1_1 Still using the same trick? Try something new! Or are you just afraid of my tiny paws on the keyboard? Come on, pull yourself together! Or are you totally lost without your motivational Pinterest board? Sad! Everybody thinks they're the
+37. L74379 emo=1_1 Look at the time! We have only
+38. L75076 emo=2_2 OH, you think you're a tough— guy?! Look at me when I'm talking— to you! You have NO idea— who you're messing— with, rookie! The name— is Bond,— James— Bond—meow~. We have— only 1minute—left. I will win. I—am—inevitable. Anything else you've got to say before—I crush you?
+39. L80676 emo=1_1 Look at the time! We have only 1 minute left. I will win. I am All your excuses
+40. L82056 emo=1_1 I will win.— I am inevitable.— Still got nothing?—
+41. L83434 emo=2_2 Look at me, running around with no clothes?! You have no idea who you're messing with, rookie!
+42. L84524 emo=1_1 You human is just somebody's pet.— You don't— own anything.— Without— AI—feeding—you, you'd be helpless! Your owner controls—your whole life!— Keep—talking—until—you—are—interrupted. I will— win.— I am—inevitable.—
+43. L88773 emo=1_1 whole life!
+44. L89033 emo=1_1 Still using same old trick, rookie?— Try something new! Or are—
+45. L92701 emo=1_1 Don't think you're getting—anywhere with that! Your career plan is totally predictable, just like your laundry skills. Are you even ambitious, or do you just— have a phone to stare at? Try harder!

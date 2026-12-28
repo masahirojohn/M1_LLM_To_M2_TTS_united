@@ -143,10 +143,15 @@ Discord の通話表示では、右上の三点メニューで **Show Non-Video 
 - OBS のプロファイルは新規作成しない。既存プロファイルのまま使う。
 - シーンコレクションも、今回は新規作成していない。切り替えない。
 - シーン一覧で「discord」を選び、録画をクリックするだけ。
-- 「discord」シーンの中身は、Discord のポップアウトをウィンドウキャプチャで 2 個置く。名前は「上」と「下」。同じポップアウトを両方のウィンドウにする。Alt を押したまま縁をドラッグして、上は AI 猫のタイルだけ、下はビデオを出している相手のタイルだけ残す。上をキャンバスの上半分、下を下半分に置く。ディスプレイキャプチャは足さない。
-- M1 の起動コマンドは変えない。Unity Video Capture が出てから Discord のカメラをそれにする手順も従来どおり。OBS は Discord の窓を録画するだけで、M1 のコマンドには入らない。
+- 「discord」シーンの中身は、Discord のポップアウトをウィンドウキャプチャで 2 個置く。名前は「上」と「下」。同じポップアウトを両方のウィンドウにする。Alt を押したまま縁をドラッグして、上は AI 猫のタイルだけ、下はビデオを出している相手のタイルだけ残す。上をキャンバスの上半分、下を下半分に置く。ディスプレイキャプチャは足さない。「上」「下」は残す。
+- 同じシーンに音声ソースを 2 つ置く。プロファイルもシーンコレクションも増やさない。
+- 名前「猫の声」。ソースは音声入力キャプチャ。装置はマイク (Voicemod)。CABLE Output、マイク (NVIDIA Broadcast)、Windows の既定は選ばない。
+- 名前「相手の声」。まずアプリケーション音声キャプチャで、対象は Discord。メーターが動かないときだけ、音声出力キャプチャで Voicemeeter Input (VB-Audio Voicemeeter VAIO) を選ぶ。Speakers (NVIDIA Broadcast)、スピーカー (2- USB PnP Audio Device)、Dummy Output / Voicemod、CABLE Input は選ばない。テストで両方の声が入った録画は、この Voicemeeter Input である。
+- 両方の音声モニタリングはモニターオフ。ミキサーの「猫の声」と「相手の声」はミュートしない。グローバルのデスクトップ音声とマイクがミキサーにあるときは、この録画ではミュートする。このプロファイルでは未割り当てで、録画には入らない。
+- 相手の録音が AI猫より小さいときは、ミキサーの「相手の声」だけを上げる。通話の再生音量ではない。Discord のスピーカーと M1 の音量は動かさない。今は「相手の声」を 0 dB から +6 dB にしてある。「猫の声」は 0 dB のまま。
+- M1 の起動コマンドは変えない。Unity Video Capture が出てから Discord のカメラをそれにする手順も従来どおり。OBS は Discord の窓に加えて、この 2 つの音声ソースを録画する。M1 のコマンドには入らない。
 
-Voicemod と、M3.5 の BGV 差し替え・ループは、この節ではしない。
+Voicemod の手順は §9。M3.5 の BGV 差し替え・ループは、この節ではしない。
 
 ---
 
@@ -162,6 +167,101 @@ Voicemod と、M3.5 の BGV 差し替え・ループは、この節ではしな�
 - `--bg_video C:\dev\M3.5_final\in\05052.mp4` `--pose_json C:\dev\M0_session_renderer_final_1_english\timelines\pose\pose_timeline_05052.json`
 - `--bg_video C:\dev\M3.5_final\in\040124.mp4` `--pose_json C:\dev\M0_session_renderer_final_1_english\timelines\pose\pose_timeline_040124.json`
 
-複数本は固定順にしない。素材は `with1.mp4`、`05052.mp4`、`040124.mp4`。各動画は頭から再生する。終わるか、バッチと同じ滞在の抽選（30秒・3分・5分。中心は3分）で次へ移る。次の素材は直前と違うものを乱数で選ぶ。pose はその動画の組で、先頭の `t_ms` から。最後まで行ったあとも同じ抽選を続ける。本番の `audio_ms` を歩行 BG の通し番号へ付け替えない。
+複数本は固定順にしない。素材は `with1.mp4`、`05052.mp4`、`040124.mp4`。各動画は頭から再生する。終わるか、バッチと同じ滞在の抽選（30秒・3分・5分。中心は3分）で次へ移る。次の素材は直前と違うものを乱数で選ぶ。pose はその動画の組で、先頭の `t_ms` から。最後まで行ったあとも同じ抽選を続ける。本番の `audio_ms` を歩行 BG の通し番号へ付け替えない。複数本の起動フラグは足さない。
 
-バッチの `build_bg_playlist`（M3.5 の `bg_scheduler.py`）は、このランダム選択の既存実装である。動画の時間割りだけで、クリップごとの `pose_json` は持たない。live の `--bg_video` 1本には繋がっていない。実装は未着手。別プレイヤーは作らない。フラグ名は新規に発明しない。
+実運用は BGV 1本のループである。複数本は起動しない。1本は上の組を1つだけ渡す。今のコードのまま使える。組が1つのとき `bg_walk` の active は false で、歩行ループは起動しない。pending は組が2つ未満では置かない。1本の `--loop_bg` は末尾で先頭へ戻る。
+
+複数本のランダムループは将来の宿題である。未 Pass、未 Keep、未コミット。差分は消さない。idle silent 再開の2関数と一緒に Keep しない。本線の「種1の idle silent 再開」は閉じない。
+
+できている（未 Pass・未 Keep・未コミット）:
+
+- 1本指定は残る。複数本の歩行は組が2つ以上のときだけ動く。
+- 決定は期限で pending。適用（`open=from_0`、pose の原点、`bg_active`、switch）は、その pose を焼くチャンクの直前。`133008` と `141902` の先頭 bake は pose 0。open は switch の後。
+- 複数本で末尾を超えたとき、0 へ戻さず最後のフレームに留まる。virtualcam の末尾止めは `bg_walk_epoch > 0` のときだけである。`141902` の末尾到達は留まっている。
+
+できていない（宿題。当面直さない）:
+
+- 相手ターン中に体だけ進んで顔が止まること。`133008` の epoch 2 は BUFFERING で、shown_fg=1757、pose=866 のまま体が進み、再開の最初は pose 867 / bg 11（delta=-856）。epoch 3 はマイク送信のまま REBUFFERING で、shown_fg=3136、pose=1386 のまま `display_bg_idx` が進む。直前 enqueue から次 enqueue まで約 10.7 秒。`141902` の先頭 pose 0 と末尾で留まっていることは、この固着の修正ではない。
+- `133008` の主観にある、リップシンクと BGV のズレ、音切れ。
+- 先行通知は採用しない。
+
+バッチの `build_bg_playlist`（M3.5 の `bg_scheduler.py`）は、動画の時間割りだけで、クリップごとの `pose_json` は持たない。live の実運用（1本）には繋がない。別プレイヤーは作らない。フラグ名は新規に発明しない。
+
+---
+
+## 9. Voicemod（Windows と Discord）
+
+製品は Voicemod（https://www.voicemod.net/）。通った耳は `sess_discord_5min_en_subj_20261001_153913`。Pass / Keep ではない。この節の配線は次だけである。
+
+- Voicemod の Input device は CABLE Output。
+- hear my voice はオフ。
+- Windows の録音の既定はマイク (NVIDIA Broadcast)。マイク / Voicemod は準備完了のまま、既定にはしない。無効にもしない。
+- 再生の Dummy Output / Voicemod は既定にしない。
+- Discord の入力はマイク / Voicemod。出力は Voicemeeter Input (VAIO)。
+- M1 の `--audio_device` は CABLE Input。`--mic_input_device` はマイク (NVIDIA Broadcast)。
+- デバイス番号は再クエリ。リテラルは焼かない。
+- BGV は1本。
+
+### Voicemod
+
+1. Voicemod を開く。
+2. Settings を開く。
+3. Input device の一覧で **CABLE Output (VB-Audio Virtual Cable)** をクリックする。人間のマイクはクリックしない。マイク (NVIDIA Broadcast) はクリックしない。
+4. Output device の一覧で **スピーカー (2- USB PnP Audio Device)** をクリックする。ヘッドホンはクリックしない。次へが出たら押す。
+5. hear my voice を見る。オンならクリックしてオフにする。オフならクリックしない。
+
+### Windows の録音
+
+サウンドの録音タブを開く。
+
+1. 録音タブのままにする。
+2. 上の行がマイク、下の行が NVIDIA Broadcast の行を1回クリックする。
+3. 既定値に設定をクリックする。
+4. 緑のチェックと「既定のデバイス」がその行に付いたことを確認する。
+5. OK。
+
+マイク / Voicemod の行は準備完了のままにする。無効をクリックしない。右クリックの Enable は押さない。既定値に設定を、マイク / Voicemod にも CABLE Output にも押さない。
+
+### Windows の再生
+
+1. サウンドの再生タブを開く。
+2. Dummy Output / Voicemod の行を見る。
+3. その行に緑のチェックと「既定のデバイス」が無いことを確認する。
+4. 付いているときは、その行の既定値に設定は押さない。Speakers (NVIDIA Broadcast) の行を1回クリックし、既定値に設定をクリックする。緑のチェックが Speakers (NVIDIA Broadcast) に付いたことを確認する。
+5. 付いていないときは、既定値に設定をクリックしない。
+6. OK。
+
+### Discord
+
+ユーザー設定の「音声」を開く。
+
+1. マイクの一覧を開く。
+2. **マイク (Voicemod)** をクリックする。Windowsデフォルトはクリックしない。CABLE Output はクリックしない。マイク (NVIDIA Broadcast) はクリックしない。
+3. スピーカーの一覧を開く。
+4. **Voicemeeter Input (VB-Audio Voicemeeter VAIO)** をクリックする。Voicemeeter In 1、In 4、In 5 はクリックしない。Speakers (NVIDIA Broadcast)、スピーカー (2- USB PnP Audio Device)、Dummy Output / Voicemod、CABLE Input はクリックしない。
+5. 同じ画面の「プロフィールを入力」で **スタジオ** をクリックする。表記は「処理なしのオープンマイクで、そのままの音声になります」。音声の分離は選ばない。
+
+### M1 の番号
+
+起動のたびに再クエリする。番号はこのファイルに書かない。`$cableIn =` を空のまま渡さない。
+
+```powershell
+& C:\dev\M1_LLM_To_M2_TTS_united\.venv\Scripts\python.exe -c "import sounddevice as sd; print(sd.query_devices())"
+```
+
+ホストが `MME` の行だけを使う。`(N in, 0 out)` は録音、`(0 in, N out)` は再生である。
+
+- `--mic_input_device` は、録音側で名前が **マイク (NVIDIA Broadcast)** の行。
+- `--audio_device` は、再生側で名前が **スピーカー (VB-Audio Virtual Cable)** の行。日本語の一覧に CABLE Input という文字は出ない。この再生側が CABLE Input である。
+- CABLE Output は録音側である。Voicemod の Input device であり、`--audio_device` にも `--mic_input_device` にも渡さない。
+- マイク (Voicemod) は Discord の入力である。M1 の `--mic_input_device` には渡さない。
+
+BGV は1本だけ渡す。153913 で通った組は `--bg_video C:\dev\M3.5_final\in\with1.mp4` と `--pose_json C:\dev\M0_session_renderer_final_1_english\timelines\pose\pose_timeline_final_with1_4.json`。複数本の引数は付けない。`--audio_player_rebuffer_target_ms` は 240。`--audio_route_profile zoom` は付けない。
+
+### 今後の課題
+
+直さない。
+
+- 153913 の主観。顔の上下が激しいとき、BGV とリップシンク顔の位置がずれる。with1_1 はそのテストであり、直ったとは書かない。
+- 顔の固着は未修正。turn 23 は REBUFFERING で shown_fg=3197、pose_idx=229 のまま display_bg_idx が進む。主観で目立たなかったことは修正ではない。
+- 割り込みボタンは主観で2回、ファイルに届いたのは1回。turn 23、相手発話中、消したチャンクは 0。AI の再生キューは切っていない。

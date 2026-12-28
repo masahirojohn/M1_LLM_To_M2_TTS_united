@@ -1,0 +1,54 @@
+[debug][run_entry] file=C:\dev\M1_LLM_To_M2_TTS_united\scripts\live_runtime\run_mic_input_obs_realtime_session_loop.py session_id=sess_discord_5min_en_subj_20261119_164106 battle_interrupt_cli=False battle_interrupt_file=C:\dev\M1_LLM_To_M2_TTS_united\in\battle_interrupt_live.txt battle_interrupt_queue_file=None
+[battle_audio_routing] mic_input_device=10 ai_audio_output_device=24
+[vad_profile][init] silence_ms=350 source=cli path=C:\dev\M1_LLM_To_M2_TTS_united\in\vad_profile_live.txt allowed=[250, 350]
+[battle_wall_clock][resolve] duration_s=300.0 source=cli_min path=C:\dev\M1_LLM_To_M2_TTS_united\in\battle_wall_clock_live.txt
+Traceback (most recent call last):
+  File "C:\dev\M1_session_supervisor\ctrl_c_entry.py", line 26, in <module>
+    main()
+  File "C:\dev\M1_session_supervisor\ctrl_c_entry.py", line 22, in main
+    runpy.run_path(script, run_name="__main__")
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\dev\M1_LLM_To_M2_TTS_united\scripts\live_runtime\run_mic_input_obs_realtime_session_loop.py", line 9815, in <module>
+    ap.add_argument("--mouth_vowel_mode", choices=["formant", "simple"], default="formant")
+                     ^^^^^^
+  File "C:\dev\M1_LLM_To_M2_TTS_united\scripts\live_runtime\run_mic_input_obs_realtime_session_loop.py", line 9811, in main
+    default=25,
+       ^^^^^^^^^
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 671, in run_until_complete
+    self.run_forever()
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 321, in run_forever
+    super().run_forever()
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 638, in run_forever
+    self._run_once()
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1971, in _run_once
+    handle._run()
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\asyncio\events.py", line 84, in _run
+    self._context.run(self._callback, *self._args)
+  File "C:\dev\M1_LLM_To_M2_TTS_united\scripts\live_runtime\run_mic_input_obs_realtime_session_loop.py", line 7023, in _run
+    f"source={wall_clock_source}",
+                            ^^^^^^
+  File "C:\dev\M1_LLM_To_M2_TTS_united\scripts\live_runtime\run_mic_input_obs_realtime_session_loop.py", line 6929, in _remove_other_session_dirs
+    shutil.rmtree(child)
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 808, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 631, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onexc)
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 631, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onexc)
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 631, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onexc)
+  [Previous line repeated 1 more time]
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 634, in _rmtree_unsafe
+    os.unlink(fullname)
+  File "C:\Users\john\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 157, in _on_sigint
+    raise KeyboardInterrupt()
+KeyboardInterrupt

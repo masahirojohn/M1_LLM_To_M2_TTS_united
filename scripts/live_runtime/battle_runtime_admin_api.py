@@ -73,7 +73,7 @@ PLAYBACK_STATE_STALE_MS = 2000.0
 _MOUTH_CLOSED_TAIL_FRAMES = 8
 _MOUTH_RELATIVE = Path("01_audio_stream_bridge") / "stream_mouth" / "mouth.json"
 
-EVENT_CATALOG_MAX = 30
+EVENT_CATALOG_MAX = 32
 
 VAD_PROFILE_ALLOWED_SILENCE_MS = frozenset({250, 350})
 
